@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xenaris</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/192.png"><meta name="theme-color" content="#0d2a38">
+<link rel="stylesheet" href="lib/fonts.css">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0d2a38;color:#3a2a18;font:18px/1.5 'Crimson Pro',Georgia,serif;padding:20px 14px}
+main{background:#efe3c4;border:1px solid #8a6d3b;box-shadow:0 6px 24px rgba(0,0,0,.45);padding:26px 30px 28px;width:min(600px,100%)}
+h1{font:400 36px/1.1 'IM Fell English',Georgia,serif;margin:0 0 8px}
+p,ol{margin:0 0 14px}ol{padding-left:22px}
+label{display:block;margin:12px 0 0;font-weight:600}label small{display:block;font-weight:400;opacity:.8;font-size:15px}
+input{width:100%;font:17px 'Crimson Pro',Georgia,serif;padding:9px 11px;margin-top:4px;border:1px solid #8a6d3b;background:#fbf4df;color:inherit}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:0 12px;align-items:end}
+button{font:600 17px 'Crimson Pro',Georgia,serif;padding:10px 20px;margin:20px 8px 0 0;border:1px solid #3a2a18;background:#3a2a18;color:#efe3c4;cursor:pointer}
+button.s{background:none;color:#3a2a18}button:disabled{opacity:.6}
+a{color:#7a4a12}:focus-visible{outline:2px solid #b08d3c;outline-offset:2px}
+#msg{margin:14px 0 0;min-height:1.5em}#msg.bad{color:#8f2413;font-weight:600}
+progress{width:100%;accent-color:#b08d3c}
+</style></head><body><main>
+<section id="load"><h1>Xenaris</h1><p id="lt" role="status">Karte wird geöffnet …</p><progress id="pg"></progress></section>
+<section id="setup" hidden><h1>Mit GitHub verbinden</h1>
+<p>Einmal pro Gerät. Der Schlüssel bleibt in diesem Browser und geht nur an GitHub.</p>
+<ol><li><a id="tl" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Schlüssel auf GitHub erstellen</a></li>
+<li>Unter „Repository access“ nur deine Karten- und Vault-Repos auswählen.</li>
+<li>Unter „Permissions“ bei „Contents“ „Read and write“ einstellen, erstellen, hier einfügen.</li></ol>
+<form id="f"><label>Schlüssel<input id="token" type="password" autocomplete="off" required placeholder="github_pat_…"></label>
+<div class="two"><label>Repo der Karte<input id="kr" required placeholder="Name/Repo" autocapitalize="off" spellcheck="false"></label><label>Ordner darin<input id="kd" value="karte" spellcheck="false"></label></div>
+<div class="two"><label>Repo des Vaults<small>leer lassen, wenn es noch keins gibt</small><input id="vr" placeholder="Name/Repo" autocapitalize="off" spellcheck="false"></label><label>Ordner darin<input id="vd" placeholder="ganzes Repo" spellcheck="false"></label></div>
+<button id="go">Verbinden</button><button type="button" class="s" id="back" hidden>Zurück zur Karte</button><button type="button" class="s" id="out" hidden>Von diesem Gerät löschen</button>
+<p id="msg" role="alert"></p></form></section>
+</main>
+<script src="db.js"></script><script src="sync.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':'';};
+const clean=s=>s.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/^\/+|\/+$/g,'');
+const why=(e,r)=>e.status===0?'Kein Internet.':e.status===401?'GitHub kennt diesen Schlüssel nicht. Hast du ihn ganz kopiert?':e.status===404?`„${r}“ nicht gefunden. Stimmt der Name, und ist das Repo beim Schlüssel ausgewählt?`:e.status===403?`Der Schlüssel darf nicht auf „${r}“ zugreifen.`:e.status===429?'GitHub bremst gerade. Versuch es in ein paar Minuten noch mal.':'Das hat nicht geklappt: '+e.message;
+async function worker(){
+  if(!('serviceWorker' in navigator))throw new Error('Dieser Browser kann die App nicht ausführen. Nimm Edge, Chrome oder Safari, nicht im privaten Modus.');
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller)await Promise.race([new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true})),new Promise(r=>setTimeout(r,1500))]);
+  return !!navigator.serviceWorker.controller||(reg.active&&false);
+}
+async function enter(){
+  $('setup').hidden=true;$('load').hidden=false;
+  const ctl=await worker();
+  if(!ctl){ // z. B. nach Umschalt+Neu laden
+    if(!sessionStorage.re){sessionStorage.re=1;location.replace('index.html');return;}
+    delete sessionStorage.re;throw new Error('Die App konnte nicht starten. Schließ alle Fenster davon und öffne sie neu.');
+  }
+  delete sessionStorage.re;
+  if(!await get('kv','head:karte')){
+    $('lt').textContent='Dateiliste von GitHub …';await pull('karte');await pull('vault');
+    const step=t=>(i,n)=>{$('lt').textContent=`${t} ${i} von ${n}`;$('pg').max=n;$('pg').value=i;};
+    await preload('karte',p=>/^data\//.test(p)||/^tiles[^/]*\/[0-3]\//.test(p),step('Karte'));
+    await preload('vault',isNote,step('Artikel'));
+  }
+  location.replace('karte.html');
+}
+async function setup(){
+  $('load').hidden=true;$('setup').hidden=false;
+  const c=await get('kv','cfg'),h=new URLSearchParams(location.hash.slice(1));
+  $('tl').href+='?name=Xenaris-Karte&description=Karten-App&contents=write';
+  if(c){$('token').value=c.token;$('kr').value=c.karte.repo;$('kd').value=c.karte.dir;if(c.vault){$('vr').value=c.vault.repo;$('vd').value=c.vault.dir;}$('back').hidden=$('out').hidden=false;}
+  else{if(h.get('karte'))$('kr').value=h.get('karte');if(h.get('vault'))$('vr').value=h.get('vault');}
+}
+$('back').onclick=()=>location.replace('karte.html');
+$('out').onclick=async()=>{
+  const n=(await entries('dirty')).length;
+  if(!confirm((n?`Achtung: ${n} Änderungen sind noch nicht auf GitHub und gehen verloren. `:'')+'Schlüssel und Karte von diesem Gerät löschen? Auf GitHub bleibt alles.'))return;
+  await tx(['kv','blobs','files','dirty'],'readwrite',(...s)=>s.forEach(o=>o.clear()));
+  for(const k of Object.keys(localStorage))if(/^x(party.*|ms|sf|sh)$/.test(k))localStorage.removeItem(k);
+  location.replace('index.html');
+};
+$('f').onsubmit=async e=>{
+  e.preventDefault();$('go').disabled=true;say('Prüfe …');
+  const cfg={token:$('token').value.trim(),karte:{repo:clean($('kr').value),dir:clean($('kd').value)},vault:clean($('vr').value)?{repo:clean($('vr').value),dir:clean($('vd').value)}:null};
+  let now='';
+  try{
+    for(const k of ['karte','vault'])if(cfg[k]){
+      now=cfg[k].repo;if(!/^[\w.-]+\/[\w.-]+$/.test(now))throw new GhError(1,`„${now}“ ist kein Repo-Name wie Name/Repo.`);
+      const r=await gh('/repos/'+now,{cfg});cfg[k].branch=r.default_branch;
+      if(!r.private&&!confirm(`„${now}“ ist öffentlich, jeder kann es lesen. Trotzdem verbinden?`)){say('');return;}
+      if(k==='karte'){ // ohne Kartendateien gäbe es nur ein leeres Meer
+        let t;try{t=await gh(`/repos/${now}/contents/${cfg.karte.dir?cfg.karte.dir.split('/').map(encodeURIComponent).join('/')+'/':''}tiles?ref=${encodeURIComponent(r.default_branch)}`,{cfg});}catch(x){if(x.status!==404&&x.status!==409)throw x;}
+        if(!t)throw new GhError(1,`In „${now}“ liegt im Ordner „${cfg.karte.dir||'/'}“ noch keine Karte.`);
+      }
+    }
+    const old=await get('kv','cfg'),key=c=>c&&JSON.stringify([c.repo,c.dir]);
+    for(const k of ['karte','vault'])if(old&&key(old[k])!==key(cfg[k])){
+      if(k==='karte'&&(await entries('dirty')).length&&!confirm('Nicht hochgeladene Änderungen am alten Repo gehen verloren. Trotzdem wechseln?')){say('');return;}
+      await tx(['files','dirty','kv'],'readwrite',(f,d,kv)=>{const r=IDBKeyRange.bound(k+':',k+':\uffff');f.delete(r);d.delete(r);kv.delete('head:'+k);kv.delete('notes');});
+    }
+    await put('kv','cfg',cfg);say('Verbunden.');await enter();
+  }catch(x){$('load').hidden=true;$('setup').hidden=false;say(x instanceof GhError?(x.status===1?x.message:why(x,now)):x.message,true);}
+  finally{$('go').disabled=false;}
+};
+(async()=>{
+  try{
+    if(!await get('kv','cfg')||location.hash==='#einstellungen')await setup();else await enter();
+  }catch(x){await setup().catch(()=>{});say(x instanceof GhError?why(x,'GitHub'):x.message,true);}
+  worker().catch(()=>{});
+})();
+</script></body></html>
