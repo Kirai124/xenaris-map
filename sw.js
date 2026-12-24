@@ -1,6 +1,6 @@
 // Ersetzt server.py: beantwortet die Anfragen der Karte aus dem lokalen Speicher bzw. von GitHub.
 importScripts('db.js');
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = ['./', 'index.html', 'karte.html', 'db.js', 'sync.js', 'bridge.js', 'manifest.webmanifest', 'icons/192.png', 'icons/512.png',
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/marked.min.js', 'lib/fonts.css'];
 const TYPES = { json: 'application/json', md: 'text/plain; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };

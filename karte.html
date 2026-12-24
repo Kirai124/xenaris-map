@@ -128,11 +128,11 @@ dialog{max-height:90vh;overflow:auto}
 /* Stil der Roadmap-PDF: Cinzel, Weinrot, Pergament */
 .lb,.lb.place,.lb.detail{color:#3a1210;font-weight:700;text-shadow:none;-webkit-text-stroke:3.5px #f3e6c3;paint-order:stroke fill;stroke-linejoin:round}
 .lb.continent,.lb.region{font-style:normal}
-.lb.continent{font-size:40px;letter-spacing:.16em;color:#5c1114;-webkit-text-stroke-width:5px;opacity:.92}
-.lb.region{font-size:23px;letter-spacing:.1em;color:#5c1114;-webkit-text-stroke-width:4px;opacity:.95}
-.lb.place{font-size:16px;padding-left:13px}
-.lb.detail{font-size:13px;padding-left:10px;-webkit-text-stroke-width:3px}
-.lb i{left:-7px;width:10px;height:10px;margin-top:-7px;border-radius:50%;transform:none;background:#7d1518;border:2px solid #fbf4de;box-shadow:0 0 0 1px rgba(58,18,16,.55)}
+.lb.continent{font-size:30px;letter-spacing:.16em;color:#5c1114;-webkit-text-stroke-width:4px;opacity:.92}
+.lb.region{font-size:17px;letter-spacing:.1em;color:#5c1114;-webkit-text-stroke-width:3.5px;opacity:.95}
+.lb.place{font-size:12.5px;padding-left:10px;-webkit-text-stroke-width:3px}
+.lb.detail{font-size:11px;padding-left:8px;-webkit-text-stroke-width:3px}
+.lb i{left:-6px;width:8px;height:8px;margin-top:-6px;border-radius:50%;transform:none;background:#7d1518;border:2px solid #fbf4de;box-shadow:0 0 0 1px rgba(58,18,16,.55)}
 .lb.detail i{left:-5px;width:6px;height:6px;margin-top:-5px;background:#5a4423}
 .lb:hover span{text-decoration:none;color:#a3261f}
 #card{border:1px solid #8a6a35;border-top:4px solid #5c1114;border-bottom:4px solid #5c1114;background:#f5e9c9}
@@ -153,7 +153,7 @@ button.sec{background:transparent;color:#5c1114;border-color:#8a6a35}button.sec:
 #mp,#bd,#sp,dialog{border:1px solid #8a6a35;border-top:4px solid #5c1114;background:#f5e9c9}
 dialog h3{font:700 20px var(--serif);color:#6d1518}
 #mr b{display:block;font:700 21px/1.2 var(--serif);color:#7d1518}
-.leg{position:absolute;transform:translate(8px,-50%);white-space:nowrap;font:italic 600 17px 'EB Garamond',Georgia,serif;color:#7d1518;-webkit-text-stroke:3.5px #f3e6c3;paint-order:stroke fill;pointer-events:none}
+.leg{position:absolute;transform:translate(8px,-50%);white-space:nowrap;font:italic 600 15px 'EB Garamond',Georgia,serif;color:#7d1518;-webkit-text-stroke:3.5px #f3e6c3;paint-order:stroke fill;pointer-events:none}
 .pt{background:#7d1518;color:#fbf4de;border:2px solid #fbf4de;box-shadow:0 0 0 1px #5c1114;font:700 14px var(--serif)}
 .leaflet-bar a{color:#5c1114!important;background:#f5e9c9!important}
 .leaflet-container{background:var(--sea)}
@@ -363,7 +363,7 @@ async function openArticle(p){
   let t='# '+p.name+'\n\n_Kein Artikel gefunden._';
   try{const r=await fetch(enc(p.file));if(r.ok)t=await r.text();}catch(e){}
   t=t.replace(/^---[\s\S]*?---\s*/,'')
-     .replace(/!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g,(m,n)=>`<img src="file/${encodeURIComponent(n.trim())}" alt="">`)
+     .replace(/!\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g,(m,n,w)=>`<img src="file/${encodeURIComponent(n.replace(/\\$/,"").trim())}" alt=""${/^\d+$/.test(w||"")?` width="${w}"`:""}>`)
      .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g,(m,n,a)=>`<a href="#" data-go="${esc(n.trim())}">${esc((a||n).trim())}</a>`);
   $('art').innerHTML=marked.parse(t);
   $('drawer').classList.add('on');$('drawer').scrollTop=0;
