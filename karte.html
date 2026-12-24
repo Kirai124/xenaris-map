@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="lib/fonts.css">
 <style>
-:root{--sea:#0d2a38;--parch:#efe3c4;--ink:#3a2a18;--brass:#b08d3c;--line:#8a6d3b;--serif:'IM Fell English',Georgia,serif;--body:'Crimson Pro',Georgia,serif}
+:root{--sea:#0d2a38;--parch:#efe3c4;--ink:#3a2a18;--brass:#b08d3c;--line:#8a6d3b;--serif:Cinzel,Georgia,serif;--body:'Crimson Pro',Georgia,serif}
 html,body{height:100%;margin:0;background:var(--sea)}
 #map{height:100%;background:var(--sea)}
 .lb{position:absolute;white-space:nowrap;font-family:var(--serif);color:var(--ink);cursor:pointer;
@@ -77,7 +77,7 @@ button.sec:hover{background:#e2d3ab}
 .lyb.on,.lyb.on:hover{background:var(--ink);color:var(--parch)}
 .bt{display:flex;gap:6px;flex-wrap:wrap}
 .lb{transition:opacity .35s}
-.lb.off{opacity:0!important;pointer-events:none}
+.lb.off:not(.keep){opacity:0!important;pointer-events:none}
 #mp{display:none;position:fixed;right:14px;bottom:78px;width:320px;background:var(--parch);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:1100;padding:12px 14px;font:17px var(--body)}
 #bd,#sp{display:none;position:fixed;right:14px;bottom:78px;width:330px;background:var(--parch);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.45);z-index:1100;padding:12px 14px;font:17px var(--body)}
 #bd label{font-size:14px;opacity:.9;display:block;margin-top:8px}
@@ -125,6 +125,38 @@ dialog{max-height:90vh;overflow:auto}
 #sym{margin-top:4px;width:270px;background:var(--parch);border:1px solid var(--line);padding:10px 14px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #sym p{margin:0 0 10px;font-size:16px;line-height:1.35}#sym a{color:#7a4a12;margin-left:12px}
 @media (max-width:700px){#sync{top:86px;left:12px}#find{width:calc(100% - 74px)}}
+/* Stil der Roadmap-PDF: Cinzel, Weinrot, Pergament */
+.lb,.lb.place,.lb.detail{color:#3a1210;font-weight:700;text-shadow:none;-webkit-text-stroke:3.5px #f3e6c3;paint-order:stroke fill;stroke-linejoin:round}
+.lb.continent,.lb.region{font-style:normal}
+.lb.continent{font-size:40px;letter-spacing:.16em;color:#5c1114;-webkit-text-stroke-width:5px;opacity:.92}
+.lb.region{font-size:23px;letter-spacing:.1em;color:#5c1114;-webkit-text-stroke-width:4px;opacity:.95}
+.lb.place{font-size:16px;padding-left:13px}
+.lb.detail{font-size:13px;padding-left:10px;-webkit-text-stroke-width:3px}
+.lb i{left:-7px;width:10px;height:10px;margin-top:-7px;border-radius:50%;transform:none;background:#7d1518;border:2px solid #fbf4de;box-shadow:0 0 0 1px rgba(58,18,16,.55)}
+.lb.detail i{left:-5px;width:6px;height:6px;margin-top:-5px;background:#5a4423}
+.lb:hover span{text-decoration:none;color:#a3261f}
+#card{border:1px solid #8a6a35;border-top:4px solid #5c1114;border-bottom:4px solid #5c1114;background:#f5e9c9}
+#card h2{font:700 21px/1.2 var(--serif);color:#6d1518;padding-bottom:5px;margin-bottom:4px;border-bottom:1.5px solid #cdb27c}
+#card .kind{color:#a3261f;opacity:1}
+#drawer{border-left:4px solid #5c1114;background:#f5e9c9}
+#art h1,#art h2,#art h3{font-weight:700;color:#6d1518}
+#art h1{font-size:27px}#art h2{font-size:20px;border-bottom:1px solid #cdb27c;padding-bottom:4px}#art h3{font-size:17px}
+#art a{color:#8b1c1c}
+#art table{border-collapse:collapse;width:100%;font-size:16px}#art th{background:#5c1114;color:#f2e3b8;font:700 13px var(--serif);text-align:left;padding:5px 8px}#art td{padding:5px 8px;border-bottom:1px solid #c9ad74;vertical-align:top}
+button{background:#5c1114;color:#f2e3b8}button:hover{background:#7d1518}
+button.sec{background:transparent;color:#5c1114;border-color:#8a6a35}button.sec:hover{background:#ecd2b6;color:#5c1114}
+.sy.on,.lyb.on,.lyb.on:hover{background:#5c1114;color:#f2e3b8}
+.lyb{font:700 15px var(--serif)}
+#tools button{background:#f5e9c9}#tools button:hover{background:#ecd2b6}
+#tg{color:#5c1114;border-color:#8a6a35}#tg:hover{color:#5c1114}
+#sr button{background:none;color:#3a1210}#sr button:hover{background:#ecd2b6}
+#mp,#bd,#sp,dialog{border:1px solid #8a6a35;border-top:4px solid #5c1114;background:#f5e9c9}
+dialog h3{font:700 20px var(--serif);color:#6d1518}
+#mr b{display:block;font:700 21px/1.2 var(--serif);color:#7d1518}
+.leg{position:absolute;transform:translate(8px,-50%);white-space:nowrap;font:italic 600 17px 'EB Garamond',Georgia,serif;color:#7d1518;-webkit-text-stroke:3.5px #f3e6c3;paint-order:stroke fill;pointer-events:none}
+.pt{background:#7d1518;color:#fbf4de;border:2px solid #fbf4de;box-shadow:0 0 0 1px #5c1114;font:700 14px var(--serif)}
+.leaflet-bar a{color:#5c1114!important;background:#f5e9c9!important}
+.leaflet-container{background:var(--sea)}
 </style>
 </head>
 <body>
@@ -174,14 +206,55 @@ const TIERS={continent:[0,.25],region:[.25,.62],place:[.62,.88],detail:[.88,9]};
 const $=id=>document.getElementById(id);
 const map=L.map('map',{crs:L.CRS.Simple,zoomSnap:0,zoomDelta:.5,wheelPxPerZoomLevel:220,attributionControl:false,maxBoundsViscosity:.9});
 const P=(x,y)=>map.unproject([x,y],NZ);
-const TL=L.TileLayer.extend({getTileUrl(c){
-  const z=this._getZoomForUrl(),k=2**(z-NZ),edge=c.x===Math.ceil(W*k/256)-1||c.y===Math.ceil(H*k/256)-1;
-  return `${LAY.tiles}/${z}/${c.x}/${c.y}.${edge?'png':'jpg'}`;}});
+// Alle Kacheln landen auf einer einzigen Fläche mit ganzen Pixeln. So gibt es keine Fugen dazwischen.
+const TL=L.Layer.extend({
+  initialize(){this._t=new Map();},
+  onAdd(m){this._c=L.DomUtil.create('canvas','leaflet-zoom-animated');this._c.style.pointerEvents='none';m.getPane('tilePane').appendChild(this._c);
+    for(let z=0;z<3;z++)this._each(z,(x,y)=>this._get(z,x,y));this._draw();},
+  onRemove(){L.DomUtil.remove(this._c);cancelAnimationFrame(this._r);this._map=null;},
+  getEvents(){return{move:this._move,moveend:this._move,zoomend:this._draw,resize:this._draw,zoomanim:this._anim};},
+  _n:z=>[Math.max(1,Math.round(W*2**(z-NZ))),Math.max(1,Math.round(H*2**(z-NZ)))],
+  _each(z,f){const [w,h]=this._n(z);for(let x=0;x*256<w;x++)for(let y=0;y*256<h;y++)f(x,y);},
+  _get(z,x,y){
+    const id=z+'/'+x+'/'+y;let t=this._t.get(id);
+    if(t){if(z>2){this._t.delete(id);this._t.set(id,t);}return t.ok?t:null;}
+    const [w,h]=this._n(z),edge=(x+1)*256>=w||(y+1)*256>=h,im=new Image();
+    t={im,ok:false};this._t.set(id,t);
+    im.onload=()=>{t.ok=true;this._later();};
+    im.onerror=()=>setTimeout(()=>{if(this._t.get(id)===t)this._t.delete(id);this._later();},15000);
+    im.src=`${LAY.tiles}/${id}.${edge?'png':'jpg'}`;
+    if(this._t.size>340)for(const [k,q] of this._t){if(k[0]>'2'&&q!==t){this._t.delete(k);break;}}
+    return null;},
+  _later(){if(!this._r)this._r=requestAnimationFrame(()=>{this._r=0;if(this._map)this._draw();});},
+  _anim(e){const m=this._map;L.DomUtil.setTransform(this._c,m._latLngToNewLayerPoint(this._nw,e.zoom,e.center),m.getZoomScale(e.zoom,this._z));},
+  _move(e){const m=this._map;if(m._animatingZoom)return;
+    if(m.getZoom()!==this._z){this._draw(e&&e.type==='move'?0:256);return;}
+    const a=m.latLngToContainerPoint(this._nw),s=m.getSize();
+    if(a.x>0||a.y>0||a.x+this._w<s.x||a.y+this._h<s.y||(this._p<256&&e.type==='moveend'))this._draw();},
+  _draw(pad){
+    const m=this._map;if(!m)return;if(m._animatingZoom)return; // zoomend zeichnet neu
+    if(typeof pad!=='number')pad=256;
+    const c=this._c,z=m.getZoom(),sz=m.getSize(),d=Math.min(2,window.devicePixelRatio||1),lp=m.containerPointToLayerPoint([-pad,-pad]);
+    this._z=z;this._p=pad;this._w=sz.x+2*pad;this._h=sz.y+2*pad;this._nw=m.layerPointToLatLng(lp);L.DomUtil.setPosition(c,lp);
+    const cw=Math.round(this._w*d),ch=Math.round(this._h*d);
+    if(c.width!==cw||c.height!==ch){c.width=cw;c.height=ch;c.style.width=this._w+'px';c.style.height=this._h+'px';}
+    const g=c.getContext('2d'),o=m.project(this._nw,z);g.clearRect(0,0,cw,ch);g.imageSmoothingQuality='medium';
+    const nz=Math.max(0,Math.min(NZ,Math.round(z+Math.log2(d)))),s=2**(z-nz)*d,[w,h]=this._n(nz);
+    const ex=i=>Math.round((Math.min(i*256,w)*s)-o.x*d),ey=i=>Math.round((Math.min(i*256,h)*s)-o.y*d);
+    const x1=Math.min(Math.ceil(w/256)-1,Math.floor((o.x*d+cw)/s/256)),y1=Math.min(Math.ceil(h/256)-1,Math.floor((o.y*d+ch)/s/256));
+    for(let x=Math.max(0,Math.floor(o.x*d/s/256));x<=x1;x++)for(let y=Math.max(0,Math.floor(o.y*d/s/256));y<=y1;y++){
+      const X=ex(x),Y=ey(y),sw=Math.min(256,w-x*256),sh=Math.min(256,h-y*256);
+      let t=this._get(nz,x,y);
+      if(t){g.drawImage(t.im,0,0,sw,sh,X,Y,ex(x+1)-X,ey(y+1)-Y);continue;}
+      for(let q=nz-1,f=2;q>=0;q--,f*=2){const u=this._t.get(q+'/'+Math.floor(x/f)+'/'+Math.floor(y/f)); // bis dahin gröbere Kachel
+        if(u&&u.ok){g.drawImage(u.im,(x%f)*256/f,(y%f)*256/f,sw/f,sh/f,X,Y,ex(x+1)-X,ey(y+1)-Y);break;}}
+    }}
+});
 function setMapLayer(l){
   LAY=l;W=l.w;H=l.h;bounds=L.latLngBounds(P(0,H),P(W,0));
   if(!map._loaded)map.setView(bounds.getCenter(),0);
   if(tileL)map.removeLayer(tileL);
-  tileL=new TL('',{tileSize:256,noWrap:true,minNativeZoom:0,maxNativeZoom:NZ,bounds}).addTo(map);
+  tileL=new TL().addTo(map);
   const sz=map.getSize();fit=NZ+Math.log2(Math.min(sz.x/W,sz.y/H));
   map.setMaxBounds(null);map.setMinZoom(fit);map.setMaxZoom(NZ+1);
   map.setView(bounds.getCenter(),fit,{animate:false});map.setMaxBounds(bounds.pad(.05));
@@ -393,14 +466,18 @@ const ml=L.layerGroup().addTo(map);
 [['ms',1.6],['sf',20],['sh',32]].forEach(([i,d])=>$(i).value=localStorage.getItem('x'+i)||d);
 function onPin(p){if(placing||smode)return;if(bmode){bpts.push([p.x,p.y]);brefresh();return;}if(measuring){wps.push([p.x,p.y]);mrefresh();return;}show(p);}
 function mrefresh(){
-  ml.clearLayers();const ll=wps.map(w=>P(w[0],w[1]));
-  if(ll.length)L.polyline(ll,{color:'#b08d3c',weight:3,dashArray:'8 6',interactive:false}).addTo(ml);
-  ll.forEach(l=>L.circleMarker(l,{radius:4,color:'#3a2a18',fillColor:'#b08d3c',fillOpacity:1,weight:1.5,interactive:false}).addTo(ml));
+  ml.clearLayers();document.querySelectorAll('.lb.keep').forEach(e=>e.classList.remove('keep'));
+  places.forEach(q=>{if(wps.some(w=>w[0]===q.x&&w[1]===q.y)&&q.m.getElement())q.m.getElement().firstChild.classList.add('keep');});
+  const ll=wps.map(w=>P(w[0],w[1]));
+  if(ll.length){L.polyline(ll,{color:'#f3e6c3',weight:6,opacity:.75,interactive:false}).addTo(ml);L.polyline(ll,{color:'#7d1518',weight:3,dashArray:'11 7',lineCap:'butt',interactive:false}).addTo(ml);}
+  ll.forEach(l=>L.circleMarker(l,{radius:6,color:'#fbf4de',fillColor:'#7d1518',fillOpacity:1,weight:2,interactive:false}).addTo(ml));
+  for(let i=1;i<wps.length;i++){const a=wps[i-1],b=wps[i],q=Math.hypot(b[0]-a[0],b[1]-a[1])*(parseFloat($('ms').value)||1);
+    L.marker(P((a[0]+b[0])/2,(a[1]+b[1])/2),{interactive:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="leg">${Math.round(q).toLocaleString('de')} Meilen</div>`})}).addTo(ml);}
   let d=0;for(let i=1;i<wps.length;i++)d+=Math.hypot(wps[i][0]-wps[i-1][0],wps[i][1]-wps[i-1][1]);
   const m=d*(parseFloat($('ms').value)||1),f=parseFloat($('sf').value)||20,h=parseFloat($('sh').value)||32,n=x=>Math.round(x).toLocaleString('de');
   $('mr').innerHTML=wps.length<2?'Klicke Punkte oder Pins an, um eine Route zu messen.':`<b>${n(m)} Meilen</b> (${n(m*1.609)} km)<br>Zu Fuß: ${(m/f).toFixed(1)} Tage · Pferd: ${(m/h).toFixed(1)} Tage`;
 }
-function endMeasure(){measuring=false;wps=[];ml.clearLayers();$('mp').style.display='none';document.body.classList.remove('placing');$('bm').textContent='Messen';}
+function endMeasure(){measuring=false;wps=[];mrefresh();$('mp').style.display='none';document.body.classList.remove('placing');$('bm').textContent='Messen';}
 $('bm').onclick=()=>{if(measuring){endMeasure();return;}stopMode();measuring=true;$('mp').style.display='block';document.body.classList.add('placing');$('bm').textContent='Messen beenden';mrefresh();};
 $('mu').onclick=()=>{wps.pop();mrefresh();};
 $('mz').onclick=()=>{wps=[];mrefresh();};
@@ -422,7 +499,7 @@ loadParty();
 // ---- Grenzen (gestrichelte Linien, per Klick gesetzt) ----
 let borders=[],bmode=false,bpts=[],smode=false,stool='tree',brush=null,space=false,strokes=[],syms=[];
 const bl=L.layerGroup().addTo(map),bprev=L.layerGroup().addTo(map);
-const bstyle={color:'#111',weight:2.5,dashArray:'10 7',opacity:.9};
+const bstyle={color:'#5c1114',weight:2.5,dashArray:'10 7',opacity:.9};
 const anyMode=()=>placing||measuring||bmode||smode;
 async function saveJ(u,d){
   try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});if(!r.ok)throw 0;return true;}
