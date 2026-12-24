@@ -566,22 +566,23 @@ $('bf').onclick=async()=>{
 
 // ---- Symbole (Bäume, Berge, Vulkane, Schlösser) auf einer Zeichenfläche ----
 const DRAW={
-  tree(c,x,y,s){c.lineWidth=2*s;c.strokeStyle='#2f3a1c';c.fillStyle='#6b8f47';
+  tree(c,x,y,s){c.lineWidth=2*s;c.strokeStyle=SNOW?'#3d4f57':'#2f3a1c';c.fillStyle=SNOW?'#b9cdd0':'#6b8f47';
     c.beginPath();c.moveTo(x,y);c.lineTo(x,y+9*s);c.stroke();
     c.beginPath();c.ellipse(x,y-12*s,14*s,17*s,0,0,6.283);c.fill();c.stroke();},
-  mountain(c,x,y,s){c.lineWidth=2.4*s;c.strokeStyle='#3a2a18';c.lineJoin='round';c.fillStyle='#d7c79c';
+  mountain(c,x,y,s){c.lineWidth=2.4*s;c.strokeStyle='#3a2a18';c.lineJoin='round';c.fillStyle=SNOW?'#f4f7fa':'#d7c79c';
     c.beginPath();c.moveTo(x-38*s,y);c.lineTo(x-4*s,y-52*s);c.lineTo(x+10*s,y-30*s);c.lineTo(x+22*s,y-44*s);c.lineTo(x+44*s,y);c.closePath();c.fill();c.stroke();
-    c.fillStyle='#a8956a';c.beginPath();c.moveTo(x-4*s,y-52*s);c.lineTo(x+10*s,y-30*s);c.lineTo(x+4*s,y);c.lineTo(x-12*s,y-8*s);c.closePath();c.fill();c.stroke();},
+    c.fillStyle=SNOW?'#aebdca':'#a8956a';c.beginPath();c.moveTo(x-4*s,y-52*s);c.lineTo(x+10*s,y-30*s);c.lineTo(x+4*s,y);c.lineTo(x-12*s,y-8*s);c.closePath();c.fill();c.stroke();},
   volcano(c,x,y,s){c.lineWidth=2.4*s;c.strokeStyle='#3a2a18';c.lineJoin='round';c.fillStyle='#8f7c62';
     c.beginPath();c.moveTo(x-48*s,y);c.lineTo(x-14*s,y-52*s);c.lineTo(x+14*s,y-52*s);c.lineTo(x+48*s,y);c.closePath();c.fill();c.stroke();
     c.fillStyle='#d8572a';c.beginPath();c.ellipse(x,y-52*s,14*s,5*s,0,0,6.283);c.fill();c.stroke();
     c.strokeStyle='#6b6258';c.beginPath();c.moveTo(x+4*s,y-58*s);c.bezierCurveTo(x+16*s,y-70*s,x-6*s,y-78*s,x+8*s,y-92*s);c.stroke();},
-  castle(c,x,y,s){c.lineWidth=2.4*s;c.strokeStyle='#3a2a18';c.lineJoin='round';c.fillStyle='#eadfc2';
+  castle(c,x,y,s){c.lineWidth=2.4*s;c.strokeStyle='#3a2a18';c.lineJoin='round';c.fillStyle=SNOW?'#e3ebf2':'#eadfc2';
     c.fillRect(x-24*s,y-34*s,48*s,34*s);c.strokeRect(x-24*s,y-34*s,48*s,34*s);
     [-36,22].forEach(o=>{c.fillRect(x+o*s,y-54*s,14*s,54*s);c.strokeRect(x+o*s,y-54*s,14*s,54*s);
       for(let i=0;i<3;i++)c.fillRect(x+(o+i*5)*s,y-60*s,4*s,6*s);});
     c.fillStyle='#3a2a18';c.beginPath();c.moveTo(x-7*s,y);c.lineTo(x-7*s,y-14*s);c.arc(x,y-14*s,7*s,Math.PI,0);c.lineTo(x+7*s,y);c.fill();}
 };
+let SNOW=false; // auf Whitreach liegt Schnee
 const SymLayer=L.Layer.extend({
   onAdd(m){this._c=L.DomUtil.create('canvas','leaflet-zoom-animated');this._c.style.pointerEvents='none';
     m.getPane('overlayPane').appendChild(this._c);this._reset();},
@@ -594,7 +595,7 @@ const SymLayer=L.Layer.extend({
     const c=this._c.getContext('2d'),k=2**(m.getZoom()-NZ),tl=m.getPixelBounds().min,sz=m.getSize();
     c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,sz.x,sz.y);c.setTransform(k,0,0,k,-tl.x,-tl.y);
     const x0=tl.x/k-100,x1=(tl.x+sz.x)/k+100,y0=tl.y/k-100,y1=(tl.y+sz.y)/k+160;
-    syms.filter(q=>q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1).sort((a,b)=>a.y-b.y).forEach(q=>DRAW[q.t]&&DRAW[q.t](c,q.x,q.y,q.s));
+    syms.filter(q=>q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1).sort((a,b)=>a.y-b.y).forEach(q=>(SNOW=!LQ()&&q.y<960&&q.x>2330&&q.x<3610,DRAW[q.t])&&DRAW[q.t](c,q.x,q.y,q.s));
   }
 });
 const symL=new SymLayer().addTo(map);
