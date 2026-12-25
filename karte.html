@@ -750,7 +750,7 @@ const NATUR=new Set(['palme','acker','wein','duene','lava','eisstachel','scholle
 for(const n in BAU)DRAW[n]=(c,x,y,s)=>{if(!BAT.naturalWidth)return;const i=BAU[n][0]+variante(x,y,BAU[n][1]),w=104*s;c.drawImage(BAT,i%14*128,(i/14|0)*128,128,128,x-w/2,y-w*.86,w,w);};
 DRAW.kirsch=(c,x,y,s)=>{const w=60*s;img(c,(12+variante(x,y,6))*96,1392,96,96,x-w/2,y+9*s-w*.84,w,w);};
 // Spieler sehen ein Bauwerk erst, wenn der Ort dazu freigegeben ist
-const zeigen=q=>!PV||NATUR.has(q.t)||!(BAU[q.t]||q.t==='kirsch')||places.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<(q.t==='mauer'?90:48));
+const zeigen=q=>!PV||NATUR.has(q.t)||!(BAU[q.t]||q.t==='kirsch')||places.some(p=>(p.tier==='place'||p.tier==='detail')&&Math.hypot(p.x-q.x,p.y-q.y)<({mauer:90,glas:50,glasflaeche:50,schiff:50,pilze:50,bluteis:50}[q.t]||20));
 // Zeichenfläche über der Karte, die beim Verschieben und Zoomen mitläuft
 const Paint=L.Layer.extend({
   initialize(pane,paint){this._p=pane;this._f=paint;},
