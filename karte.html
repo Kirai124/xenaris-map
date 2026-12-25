@@ -183,11 +183,32 @@ label.ck input{width:auto}
 body.pv #tools,body.pv #find,body.pv #hint,body.pv #sync,body.pv #ce,body.pv #cb,body.pv #cpt,body.pv #csh,body.pv #lay{display:none!important}
 body.pv #card .kind{display:none}
 body.pv .pt{cursor:default;font-size:17px;padding:5px 12px}
+/* Gasthäuser am Weg, Zeitumschalter, ausklappbare Unterorte, Messen */
+.lb.inn{font-size:10.5px;padding-left:8px;color:#5a3a14;-webkit-text-stroke-width:3px;font-weight:700}
+.lb.inn i{left:-4px;width:5px;height:5px;margin-top:-4px;border-radius:1px;background:#e2ad3a;border:1.5px solid #3a1210;box-shadow:none}
+.lb.inn.lf span{display:inline-block;transform:translateX(calc(-100% - 16px))}
+#czeit,.um{display:none;margin:0 0 9px}.um{display:flex}
+#czeit button,.um button{flex:1;margin:0;padding:6px 8px}#czeit button+button,.um button+button{border-left:0}
+#czeit .on,.um .on,#czeit .on:hover,.um .on:hover{background:#5c1114;color:#f2e3b8}
+#csubd{margin:0 0 12px;border-top:1px solid #cdb27c;border-bottom:1px solid #cdb27c}
+#csub{display:flex;margin:2px 0 10px;max-height:34vh;overflow:auto}
+summary{cursor:pointer;padding:8px 2px;font:600 16px var(--body);color:#5c1114}
+#mr .mt{display:block;font:600 19px var(--body);color:#3a1210}#mr small{display:block;opacity:.85;font-size:15px;line-height:1.35;margin-top:3px}
+#mn{margin:0 0 6px;padding:0;list-style:none;max-height:24vh;overflow:auto;font-size:16px}#mn li{padding:3px 0;border-bottom:1px solid rgba(138,106,53,.25)}#mn button{background:none;color:#7d1518;padding:2px 0;text-align:left;text-decoration:underline}
+#mp details summary{padding:6px 2px}#mp .row{gap:6px}#mp .row button{padding:7px 11px}
+.grb{animation:grb 2.4s ease-out}@keyframes grb{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.grb{animation:none}}
+@media (max-width:700px){
+  .lb.continent{font-size:21px;letter-spacing:.1em}#hint{display:none}#card .in{max-height:62vh;overflow:auto}#card img{height:120px}
+  #tools{flex-direction:column;align-items:flex-end;bottom:calc(20px + env(safe-area-inset-bottom))}#tl{flex-direction:column;align-items:flex-end}#tools:not(.open) #tl{display:none}
+  #mp{left:10px;right:10px;width:auto;bottom:calc(10px + env(safe-area-inset-bottom));max-height:56vh;overflow:auto;padding:10px 12px}
+  body.messen #tools,body.messen #find{display:none}
+}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="card"><button id="x" aria-label="Schließen">×</button><div id="cim"><img id="ci" alt=""><button id="cfs" type="button" aria-label="Bild im Vollbild" title="Vollbild">⛶</button></div><div class="in"><h2 id="ct"></h2><div class="kind" id="ck"></div><p id="cs"></p><div id="csub"></div><div class="bt"><button id="cback" class="sec">← Zurück</button><button id="cb">Artikel lesen</button><button id="cmap">Karte</button><button id="cpt" class="sec">Gruppe hierher</button><button id="csh" class="sec">Den Spielern zeigen</button><button id="ce" class="sec">Bearbeiten</button></div></div></div>
+<div id="card"><button id="x" aria-label="Schließen">×</button><div id="cim"><img id="ci" alt=""><button id="cfs" type="button" aria-label="Bild im Vollbild" title="Vollbild">⛶</button></div><div class="in"><h2 id="ct"></h2><div class="kind" id="ck"></div><div id="czeit"><button type="button" class="sec" id="cheu">Heute</button><button type="button" class="sec" id="cfr">Früher</button></div><p id="cs"></p><details id="csubd"><summary></summary><div id="csub"></div></details><div class="bt"><button id="cback" class="sec">← Zurück</button><button id="cb">Artikel lesen</button><button id="cmap">Karte</button><button id="cpt" class="sec">Gruppe hierher</button><button id="cfrei">Region befreien</button><button id="csh" class="sec">Den Spielern zeigen</button><button id="ce" class="sec">Bearbeiten</button></div></div></div>
 <aside id="drawer"><button id="back">Schließen ×</button><div id="art"></div></aside>
 <div id="toast"></div>
 <dialog id="fbd"><h3>Grenze bearbeiten</h3>
@@ -207,12 +228,12 @@ body.pv .pt{cursor:default;font-size:17px;padding:5px 12px}
 <div class="pn" id="sp"><div class="row" style="margin:0"><button type="button" class="sec sy on" data-t="tree">Baum</button><button type="button" class="sec sy" data-t="mountain">Berg</button><button type="button" class="sec sy" data-t="volcano">Vulkan</button><button type="button" class="sec sy" data-t="castle">Schloss</button><button type="button" class="sec sy" data-t="erase">Radierer</button></div>
 <p style="margin:8px 0 0;font-size:15px">Klick setzt ein Symbol, Ziehen malt mit Bäumen oder Bergen. Leertaste halten + ziehen verschiebt die Karte.</p>
 <div class="row"><button type="button" class="sec" id="sundo">Rückgängig</button><button type="button" id="sdone">Fertig</button></div></div>
-<div id="mp"><div id="mr"></div>
-<div class="row" style="margin-top:8px"><button type="button" class="sec" id="mu">Punkt zurück</button><button type="button" class="sec" id="mz">Neu</button><button type="button" class="sec" id="mp0">Start bei Gruppe</button></div>
-<div class="g"><label>Meilen pro Pixel<input id="ms" type="number" step="0.01"></label><label>Fuß, Meilen/Tag<input id="sf" type="number"></label><label>Pferd, Meilen/Tag<input id="sh" type="number"></label></div></div>
+<div id="mp"><div class="um"><button type="button" class="sec" id="mw">Über Straßen</button><button type="button" class="sec" id="ml">Luftlinie</button></div><div class="um"><button type="button" class="sec" id="mfu">Zu Fuß</button><button type="button" class="sec" id="mpf">Zu Pferd</button></div><div id="mr"></div><details id="mnd"><summary id="mns"></summary><ul id="mn"></ul></details>
+<div class="row" style="margin-top:8px"><button type="button" class="sec" id="mu">Punkt zurück</button><button type="button" class="sec" id="mz">Neu</button><button type="button" class="sec" id="mp0">Start bei Gruppe</button><button type="button" id="mx">Fertig</button></div>
+<details><summary>Tempo und Maßstab</summary><div class="g"><label>Meilen pro Pixel<input id="ms" type="number" step="0.01"></label><label>Fuß, Meilen/Tag<input id="sf" type="number"></label><label>Pferd, Meilen/Tag<input id="sh" type="number"></label></div></details></div>
 <dialog id="fm"><h3 id="fh"></h3>
 <label for="fn">Name</label><input id="fn" autocomplete="off">
-<label for="ft">Art</label><select id="ft"><option value="continent">Kontinent</option><option value="region">Gebiet</option><option value="place">Ort</option><option value="detail">Detail (kleiner Ort)</option></select>
+<label for="ft">Art</label><select id="ft"><option value="continent">Kontinent</option><option value="region">Gebiet</option><option value="place">Ort</option><option value="detail">Detail (kleiner Ort)</option><option value="inn">Gasthaus am Weg</option></select>
 <div id="fmw"><label for="fmo">Hat eigene Karte</label><select id="fmo"><option value="">Nein</option><option value="1">Ja</option></select>
 <div id="fmx"><label for="fmi">Kartenbild (PNG, JPG oder WebP, z. B. aus Wonderdraft)</label><input id="fmi" type="file" accept="image/*"><small id="fmn"></small></div></div>
 <label for="fk">Untertitel (z. B. „Stadt · Schwebende Insel“)</label><input id="fk">
@@ -231,8 +252,8 @@ body.pv .pt{cursor:default;font-size:17px;padding:5px 12px}
 <script>
 let W=5760,H=3240,bounds,fit,tileL=null,LAY={id:'oberwelt',tiles:'tiles',w:5760,h:3240},LAYERS=[LAY];const NZ=5;
 // Sichtbarkeit pro Ebene: Zoom relativ zur Gesamtansicht (0 = ganze Karte)
-const TIERS={continent:[0,.25],region:[.25,.6],place:[.6,9],detail:[.6,9]}; // Städte und Dörfer kommen zusammen. Anteil des Zoombereichs, getrennt
-const CT={continent:[0,9],region:[0,9],place:[0,9],detail:[.12,9]}; // in Stadtkarten ist fast alles sofort zu sehen
+const TIERS={continent:[0,.25],region:[.25,.6],place:[.6,9],detail:[.6,9],inn:[.76,9]}; // Städte und Dörfer kommen zusammen. Anteil des Zoombereichs, getrennt
+const CT={continent:[0,9],region:[0,9],place:[0,9],detail:[.12,9],inn:[.12,9]}; // in Stadtkarten ist fast alles sofort zu sehen
 const PV=new URLSearchParams(location.search).has('spieler'),city=()=>!!LAY.parent; // PV = Spieleransicht
 if(PV){document.body.classList.add('pv');document.title='Xenaris · Spieler';}
 const bc=window.BroadcastChannel?new BroadcastChannel('xenaris'):{postMessage(){}};
@@ -299,11 +320,26 @@ const PK=(id=LAY.id)=>'xparty'+(id==='oberwelt'?'':'-'+id);
 setMapLayer(LAY);
 
 let all=[],places=[],cur=null;
+// ---- Regionen auf Cortesa: Grenzlinien, grüne Böden und welche schon frei sind ----
+let REG=null,FREI=new Set();const GB=new Map(),frei=id=>FREI.has(id);
+map.createPane('gruen').style.cssText+=';z-index:300;pointer-events:none';const gl=L.layerGroup().addTo(map);
+function gebiet(x,y){
+  if(!REG||x>1750)return'';const k=Math.round(x)*8192+Math.round(y);let g=GB.get(k);if(g)return g;
+  const f=(n,v,A)=>{const l=REG.linien[n],t=Math.max(0,Math.min(A.length-1.001,(v-A[0])/(A[1]-A[0]))),i=t|0;return l[i]+(l[i+1]-l[i])*(t-i);},X=REG.xs,Y=REG.ys;
+  g=y<f('ab',x,X)?'co-windmark':y<f('bc',x,X)?'co-goldauen':y<f('ef',x,X)||(x<640&&y<2600)?(x<f('pd',y,Y)?'co-perlenkueste':y<f('ce',x,X)?'co-herzland':'co-liederwald'):x<f('eg',y,Y)?'co-eisenhag':'co-nachtmark';
+  GB.set(k,g);return g;
+}
+function gruen(){
+  FREI=new Set(places.filter(p=>p.frei).map(p=>p.id));gl.clearLayers();
+  if(REG&&!city())REG.gebiete.forEach(g=>{if(frei(g.id)){const [a,b,c,d]=g.box;L.imageOverlay(g.img,L.latLngBounds(P(a,d),P(c,b)),{pane:'gruen',className:'grb'}).addTo(gl);}});
+  if(typeof symL!=='undefined'){symL.draw();wegL.draw();}
+}
+fetch('data/regionen.json').then(r=>r.ok?r.json():null).then(r=>{REG=r;GB.clear();if(typeof symL!=='undefined')gruen();}).catch(()=>{});
 const norm=s=>String(s).toLowerCase(),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const enc=f=>f.split('/').map(encodeURIComponent).join('/');
 const ZF={continent:.06,region:.35,place:.75,detail:.82};
 let pins=[],notes=[];
-const SAVE=['id','name','tier','x','y','kind','summary','image','note','article','min','max','poly','color','sub','map','seen','ptext'];
+const SAVE=['id','name','tier','x','y','kind','summary','image','note','article','min','max','poly','color','sub','map','seen','ptext','frueher','befreit','frei'];
 async function load(first){
   if(first){await readLayers();LAY=layer(LAY.id)||LAY;drawLay();}
   const j=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
@@ -385,7 +421,7 @@ function rebuild(){
     const n=pin.note&&byId.get(norm(pin.note));if(n)used.add(norm(n.id));
     return{...pin,pin,aliases:n?[n.name,...(n.aliases||[])]:[],summary:pin.summary||(n&&n.summary)||'',
       image:pin.image||(n&&n.image)||'',file:n?n.file:(pin.article?'data/articles/'+pin.id+'.md':'')};
-  }).filter(p=>!PV||p.pin.seen).map(p=>PV?{id:p.id,name:p.name,tier:p.tier,x:p.x,y:p.y,min:p.min,max:p.max,image:p.image,map:p.map,summary:p.ptext||''}:p);
+  }).filter(p=>!PV||p.pin.seen).map(p=>PV?{id:p.id,name:p.name,tier:p.tier,x:p.x,y:p.y,min:p.min,max:p.max,image:p.image,map:p.map,frei:p.frei,summary:p.ptext||''}:p);
   const have=new Set(out.map(p=>norm(p.name)));
   all=out.concat(notes.filter(n=>!used.has(norm(n.id))&&!(n.tier&&have.has(norm(n.name)))));
   places=all.filter(p=>p.x!=null&&p.y!=null&&p.tier&&(p.pin||PV||LAY.id==='oberwelt'));
@@ -393,7 +429,7 @@ function rebuild(){
     p.m=L.marker(P(p.x,p.y),{icon:L.divIcon({className:'',iconSize:[0,0],
       html:`<div class="lb ${p.tier}${p.map?' hasmap':''}"><i></i><span>${esc(p.name)}</span></div>`})}).on('click',()=>onPin(p)).addTo(map);
   });
-  refresh();
+  gruen();refresh();
 }
 function refresh(){
   const f=(map.getZoom()-fit)/(map.getMaxZoom()-fit);
@@ -414,12 +450,12 @@ function refresh(){
 }
 map.on('zoom',refresh);
 // Namen weichen einander aus: erst rechts vom Punkt, dann links, sonst bleibt nur der Punkt (Name beim Drüberfahren)
-const RANG={continent:0,region:1,place:2,detail:3};
+const RANG={continent:0,region:1,place:2,detail:3,inn:4};
 function names(){
   const k=2**(map.getZoom()-NZ),R=[],hit=r=>R.some(q=>r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]);
   const L0=places.map(p=>({p,e:p.m.getElement()&&p.m.getElement().firstChild})).filter(q=>q.e&&!q.e.classList.contains('off'));
   if(party){const r=PV?31:23;R.push([party[0]*k-r,party[1]*k-9-2*r,party[0]*k+r,party[1]*k-9]);}
-  L0.forEach(({p})=>{if(p.tier==='place'||p.tier==='detail')R.push([p.x*k-4,p.y*k-4,p.x*k+4,p.y*k+4]);});
+  L0.forEach(({p})=>{if(p.tier==='place'||p.tier==='detail'||p.tier==='inn')R.push([p.x*k-4,p.y*k-4,p.x*k+4,p.y*k+4]);});
   L0.sort((a,b)=>RANG[a.p.tier]-RANG[b.p.tier]||!!b.p.map-!!a.p.map||a.p.y-b.p.y).forEach(({p,e})=>{
     const s=e.querySelector('span');if(!s)return;
     const w=p._w||(p._w=s.offsetWidth),h=(p._h||(p._h=s.offsetHeight))*.36,x=p.x*k,y=p.y*k;
@@ -435,13 +471,26 @@ function show(p){
   $('ci').src=p.image||'';$('cim').style.display=p.image?'block':'none';
   const sl=$('csub');sl.innerHTML='';
   (p.sub||[]).forEach(u=>{const b=document.createElement('button');b.type='button';b.className='sec chip';b.textContent=u.name;b.onclick=()=>showSub(p,u);sl.appendChild(b);});
-  sl.style.display=p.sub&&p.sub.length?'flex':'none';
+  const sd=$('csubd');sd.open=false;sd.style.display=p.sub&&p.sub.length?'block':'none';sd.firstElementChild.textContent='Unterorte ('+(p.sub||[]).length+')';zeit(p,false);
   $('cback').style.display=p.parent?'inline-block':'none';
-  $('ct').textContent=p.name;$('ck').textContent=p.kind||'';$('cs').textContent=p.summary||'';
+  $('ct').textContent=p.name;$('ck').textContent=(p.kind||'')+(p.id==='cartesa'&&!PV?' · '+FREI.size+' von 7 Regionen frei':'');
   $('cb').style.display=p.file?'inline-block':'none';$('ce').style.display=p.pin?'inline-block':'none';
   $('cmap').style.display=p.map?'inline-block':'none';$('cpt').style.display=$('csh').style.display=p.pin?'inline-block':'none';
   $('card').classList.add('on');
 }
+// Cortesa: Texte für früher, heute und nach der Befreiung
+function zeit(p,alt){
+  const f=p.x&&frei(gebiet(p.x,p.y));$('czeit').style.display=p.frueher&&!PV?'flex':'none';$('cheu').classList.toggle('on',!alt);$('cfr').classList.toggle('on',alt);
+  $('cs').textContent=(alt?p.frueher:f&&p.befreit)||p.summary||'';
+  const b=$('cfrei'),r=p.pin&&p.tier==='region'&&p.befreit;b.style.display=r&&!PV?'inline-block':'none';b.textContent=f?'Wieder verfluchen':'Region befreien';
+}
+$('cheu').onclick=()=>zeit(cur,false);$('cfr').onclick=()=>zeit(cur,true);
+$('cfrei').onclick=async()=>{
+  const p=cur.pin,an=!p.frei;if(!confirm(an?'„'+p.name+'“ befreien? Das Land wird grün, und die Texte aller Orte dort ändern sich.':'„'+p.name+'“ wieder verfluchen?'))return;
+  if(an)p.frei=true;else delete p.frei;if(!await savePins()){if(an)delete p.frei;else p.frei=true;return;}
+  rebuild();const q=places.find(q=>q.id===p.id);if(q)show(q);
+  const n=[...FREI].filter(i=>i!=='co-herzland').length;toast(!an?p.name+' ist wieder verflucht':p.id==='co-herzland'?'Der Fluch ist gebrochen':n===6?'Alle sechs Schwüre sind gebrochen. Er ist verwundbar.':p.name+' ist frei. Noch '+(6-n)+' Schwüre.');
+};
 function showSub(p,u){
   const n=u.note&&notes.find(q=>norm(q.id)===norm(u.note));
   show({name:u.name,kind:'in '+p.name,summary:u.summary||(n&&n.summary)||'',image:u.image||(n&&n.image)||'',file:n?n.file:'',parent:p});
@@ -607,25 +656,72 @@ $('fdel').onclick=async()=>{
   if(!await savePins()){pins.splice(i,0,ed.pin);return;}
   fm.close();$('card').classList.remove('on');rebuild();
 };
-let measuring=false,wps=[],party=null,pm=null;
+let measuring=false,wps=[],party=null,pm=null,mweg=localStorage.getItem('xmweg')!=='0',mpferd=false;
 const ml=L.layerGroup().addTo(map);
 [['ms',1.6],['sf',20],['sh',32]].forEach(([i,d])=>$(i).value=localStorage.getItem('x'+i)||d);
 function onPin(p){if(placing||smode)return;if(bmode){bpts.push([p.x,p.y]);brefresh();return;}if(measuring){wps.push([p.x,p.y]);mrefresh();return;}show(p);}
+// ---- Straßennetz: aus den gezeichneten Wegen wird ein Graph, damit man an ihnen entlang messen kann ----
+let NET=null;
+function netz(){
+  if(NET||!wege)return NET;
+  const n=[],e=[],own=[],grid=new Map(),key=(x,y)=>(x>>4)+','+(y>>4),add=(x,y,w)=>{const i=n.push([x,y])-1;e.push([]);own.push(w);const k=key(x,y);grid.has(k)?grid.get(k).push(i):grid.set(k,[i]);return i;};
+  const link=(a,b,t)=>{const d=Math.hypot(n[a][0]-n[b][0],n[a][1]-n[b][1]);e[a].push([b,d,t]);e[b].push([a,d,t]);};
+  const near=(x,y,r,f)=>{let o=[];const s=Math.ceil(r/16);for(let i=-s;i<=s;i++)for(let j=-s;j<=s;j++)for(const q of grid.get(((x>>4)+i)+','+((y>>4)+j))||[]){const d=Math.hypot(n[q][0]-x,n[q][1]-y);if(d<=r&&f(q))o.push([d,q]);}return o.sort((a,b)=>a[0]-b[0]);};
+  const ends=[];
+  wege.wege.forEach(([,p],w)=>{let last=-1;p.forEach((q,i)=>{const v=p[i-1],m=v?Math.max(1,Math.ceil(Math.hypot(q[0]-v[0],q[1]-v[1])/4)):1;for(let t=v?1:0;t<=(v?m:0);t++){const x=v?v[0]+(q[0]-v[0])*t/m:q[0],y=v?v[1]+(q[1]-v[1])*t/m:q[1],c=add(x,y,w);if(last>=0)link(last,c,'weg');else ends.push(c);last=c;}});ends.push(last);});
+  const [ax,ay,bx,by]=wege.ruine,mx=(ax+bx)/2,my=(ay+by)/2,ok=(a,b)=>Math.hypot(n[a][0]-mx,n[a][1]-my)>26||Math.hypot(n[b][0]-mx,n[b][1]-my)>26; // die Brücke ist zerstört
+  const N=n.length;
+  for(let i=0;i<N;i++){const s=new Set();for(const [,q] of near(n[i][0],n[i][1],3,q=>own[q]!==own[i])){if(!s.has(own[q])&&ok(i,q)){s.add(own[q]);link(i,q,'weg');}}}
+  ends.forEach(i=>{const s=new Set();for(const [,q] of near(n[i][0],n[i][1],15,q=>own[q]!==own[i])){if(!s.has(own[q])&&ok(i,q)){s.add(own[q]);link(i,q,'weg');}}});
+  wege.faehren.forEach(f=>{const a=add(f[0],f[1],-1),b=add(f[2],f[3],-2);link(a,b,'faehre');[a,b].forEach(i=>near(n[i][0],n[i][1],24,q=>own[q]>=0).slice(0,3).forEach(([,q])=>link(i,q,'weg')));});
+  return NET={n,e,near};
+}
+const kont=(x,y)=>x<1750?'Cortesa':x>3800?'Aldoria':y<1010?'Whitreach':y>2250?'Shanora':'Concordia';
+function route(a,b){ // liefert Stücke {t:'weg'|'faehre'|'quer',p:[[x,y],…]} oder null
+  const g=netz();if(!g)return null;const luft=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const A=g.near(a[0],a[1],190,()=>true)[0],B=g.near(b[0],b[1],190,()=>true)[0];if(!A||!B)return null;
+  const D=new Map([[A[1],0]]),V=new Map(),H=[[0,A[1]]],done=new Set();
+  const push=q=>{let i=H.push(q)-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p;}};
+  const pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[i][0]<=H[c][0])break;[H[c],H[i]]=[H[i],H[c]];i=c;}}return r;};
+  while(H.length){const [d,u]=pop();if(done.has(u))continue;done.add(u);if(u===B[1])break;for(const [v,w,t] of g.e[u]){const x=d+w;if(x<(D.get(v)??1e9)){D.set(v,x);V.set(v,[u,t]);push([x,v]);}}}
+  if(!done.has(B[1]))return null;
+  if(A[0]>7&&B[0]>7&&A[0]+B[0]>luft*.9)return[{t:'quer',p:[a,b]}];
+  const out=[];let u=B[1];while(V.has(u)&&u!==A[1]){const [v,t]=V.get(u),s=out[0];if(s&&s.t===t)s.p.unshift(g.n[v]);else out.unshift({t,p:[g.n[v],g.n[u]]});u=v;}
+  const f=(p,q)=>({t:Math.hypot(p[0]-q[0],p[1]-q[1])>7?'quer':'weg',p:[p,q]});
+  out.unshift(f(a,g.n[A[1]]));out.push(f(g.n[B[1]],b));return out;
+}
+const BETT=/gasthaus|schutzhütte|herberge|dorf|stadt|markt|kurort|kloster|kreuzung|schule|burg|gutshof|akademie/i,KEINBETT=/ruinen|versunken|gefrorene|königsstadt|verlassen|heerlager/i;
+function reise(stk){ // Tage und Nachtlager entlang der Strecke. Querfeldein geht es nur halb so schnell voran
+  const mp=parseFloat($('ms').value)||1,v=(mpferd?parseFloat($('sh').value)||32:parseFloat($('sf').value)||20)/mp,P0=[];let t=0,d=0;
+  stk.forEach(s=>s.p.forEach((q,i)=>{if(i){const o=s.p[i-1],l=Math.hypot(q[0]-o[0],q[1]-o[1]),m=Math.max(1,Math.ceil(l/3));for(let k=1;k<=m;k++){d+=l/m;t+=l/m/(s.t==='quer'?v/2:v);P0.push([o[0]+(q[0]-o[0])*k/m,o[1]+(q[1]-o[1])*k/m,t,s.t]);}}else if(!P0.length)P0.push([q[0],q[1],0,s.t]);}));
+  const L1=[];places.forEach(p=>{const k=p.kind||'';if(!['inn','place','detail'].includes(p.tier)||!BETT.test(k)||KEINBETT.test(k)||(p.x<1750&&!frei(gebiet(p.x,p.y))))return;let b=9,i=-1;P0.forEach((q,j)=>{const e=Math.hypot(q[0]-p.x,q[1]-p.y);if(e<b){b=e;i=j;}});if(i>=0)L1.push([P0[i][2],p]);});
+  const N=[];let pos=0;while(t-pos>1.05&&N.length<400){const z=pos+1,h=L1.filter(q=>q[0]>pos+.28&&q[0]<=z+.12).sort((a,b)=>b[0]-a[0])[0];
+    if(h){pos=h[0];N.push({p:h[1],x:h[1].x,y:h[1].y});}else{pos=z;const q=P0.find(q=>q[2]>=z)||P0[P0.length-1];N.push({x:q[0],y:q[1]});}}
+  return{meilen:d*mp,tage:N.length+Math.max(0,t-pos),N};
+}
 function mrefresh(){
   ml.clearLayers();document.querySelectorAll('.lb.keep').forEach(e=>e.classList.remove('keep'));
   places.forEach(q=>{if(wps.some(w=>w[0]===q.x&&w[1]===q.y)&&q.m.getElement())q.m.getElement().firstChild.classList.add('keep');});
-  const ll=wps.map(w=>P(w[0],w[1]));
-  if(ll.length){L.polyline(ll,{color:'#f3e6c3',weight:6,opacity:.75,interactive:false}).addTo(ml);L.polyline(ll,{color:'#7d1518',weight:3,dashArray:'11 7',lineCap:'butt',interactive:false}).addTo(ml);}
-  ll.forEach(l=>L.circleMarker(l,{radius:6,color:'#fbf4de',fillColor:'#7d1518',fillOpacity:1,weight:2,interactive:false}).addTo(ml));
-  for(let i=1;i<wps.length;i++){const a=wps[i-1],b=wps[i],q=Math.hypot(b[0]-a[0],b[1]-a[1])*(parseFloat($('ms').value)||1);
-    L.marker(P((a[0]+b[0])/2,(a[1]+b[1])/2),{interactive:false,icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="leg">${Math.round(q).toLocaleString('de')} Meilen</div>`})}).addTo(ml);}
-  let d=0;for(let i=1;i<wps.length;i++)d+=Math.hypot(wps[i][0]-wps[i-1][0],wps[i][1]-wps[i-1][1]);
-  const m=d*(parseFloat($('ms').value)||1),f=parseFloat($('sf').value)||20,h=parseFloat($('sh').value)||32,n=x=>Math.round(x).toLocaleString('de');
-  $('mr').innerHTML=wps.length<2?'Klicke Punkte oder Pins an, um eine Route zu messen.':`<b>${n(m)} Meilen</b> (${n(m*1.609)} km)<br>Zu Fuß: ${(m/f).toFixed(1)} Tage · Pferd: ${(m/h).toFixed(1)} Tage`;
+  $('mw').classList.toggle('on',mweg);$('ml').classList.toggle('on',!mweg);$('mfu').classList.toggle('on',!mpferd);$('mpf').classList.toggle('on',mpferd);
+  const mp=parseFloat($('ms').value)||1,n=x=>Math.round(x).toLocaleString('de'),stk=[];let luft=0,ohne=false,fern=false,eis=false;
+  for(let i=1;i<wps.length;i++){const a=wps[i-1],b=wps[i];luft+=Math.hypot(b[0]-a[0],b[1]-a[1]);const ka=kont(...a),kb=kont(...b);if(ka!==kb)fern=true;else if(ka==='Whitreach')eis=true;const r=mweg&&ka===kb&&ka!=='Whitreach'?route(a,b):null;if(mweg&&!r&&ka===kb&&ka!=='Whitreach')ohne=true;stk.push(...(r||[{t:ohne&&mweg?'quer':'luft',p:[a,b]}]));}
+  stk.forEach(s=>{const ll=s.p.map(q=>P(q[0],q[1])),da=s.t==='weg'?null:s.t==='faehre'?'2 7':'9 8';L.polyline(ll,{color:'#fbf4de',weight:7,opacity:.8,interactive:false}).addTo(ml);L.polyline(ll,{color:s.t==='quer'?'#5a4423':'#a3261f',weight:3.4,dashArray:da,lineCap:s.t==='faehre'?'round':'butt',interactive:false}).addTo(ml);});
+  wps.forEach(w=>L.circleMarker(P(w[0],w[1]),{radius:6,color:'#fbf4de',fillColor:'#7d1518',fillOpacity:1,weight:2,interactive:false}).addTo(ml));
+  $('mn').innerHTML='';
+  if(wps.length<2){$('mr').innerHTML='Tippe zwei Orte an. Die Strecke folgt dann den Straßen.';$('mnd').style.display='none';return;}
+  if(fern){$('mr').innerHTML=`<b>${n(luft*mp)} Meilen</b><small>Luftlinie. Über das Meer führt keine Straße, zwischen den Kontinenten reist man durch Portale.</small>`;$('mnd').style.display='none';return;}
+  const R=reise(stk),quer=stk.filter(s=>s.t==='quer').reduce((z,s)=>z+s.p.reduce((u,q,i)=>u+(i?Math.hypot(q[0]-s.p[i-1][0],q[1]-s.p[i-1][1]):0),0),0)*mp;
+  R.N.forEach((q,i)=>L.circleMarker(P(q.x,q.y),{radius:q.p?5:3.2,color:q.p?'#3a1210':'#fbf4de',fillColor:q.p?'#e2ad3a':'#3a4a5a',fillOpacity:1,weight:1.5}).bindTooltip(`Nacht ${i+1}: ${q.p?esc(q.p.name):'draußen'}`).addTo(ml));
+  const g=R.N.filter(q=>q.p).length;
+  $('mr').innerHTML=`<b>${n(R.meilen)} Meilen</b><span class="mt">${R.tage.toFixed(1).replace('.',',')} Tage ${mpferd?'zu Pferd':'zu Fuß'}</span><small>${mweg?`Luftlinie ${n(luft*mp)} Meilen`:'Luftlinie, ohne Straßen'}${quer>8&&mweg?`<br>davon ${n(quer)} Meilen querfeldein, halbes Tempo`:''}${stk.some(s=>s.t==='faehre')?'<br>mit Fähre':''}${ohne?'<br><i>Hier führt keine Straße durch. Auf dem Weg kann ein Fluss oder Meer liegen.</i>':''}${eis?'<br>Auf Whitreach gibt es keine Straßen. Mit dem Pferdeschlitten schafft man 60 Meilen am Tag.':''}</small>`;
+  $('mnd').style.display=R.N.length?'block':'none';$('mns').textContent=`${R.N.length} ${R.N.length===1?'Nacht':'Nächte'}: ${g} mit Bett, ${R.N.length-g} draußen`;
+  let out='',i=0;while(i<R.N.length){const q=R.N[i];if(q.p){out+=`<li><button type="button" data-i="${i}">Nacht ${i+1}: ${esc(q.p.name)}</button></li>`;i++;}else{let j=i;while(j+1<R.N.length&&!R.N[j+1].p)j++;out+=`<li>Nacht ${i+1}${j>i?' bis '+(j+1):''}: draußen</li>`;i=j+1;}}
+  $('mn').innerHTML=out;$('mn').onclick=e=>{const b=e.target.closest('button');if(b){const q=R.N[b.dataset.i];map.setView(P(q.x,q.y),Math.max(map.getZoom(),5));}};
 }
-function endMeasure(){measuring=false;wps=[];mrefresh();$('mp').style.display='none';document.body.classList.remove('placing');$('bm').textContent='Messen';}
-$('bm').onclick=()=>{if(measuring){endMeasure();return;}stopMode();measuring=true;$('mp').style.display='block';document.body.classList.add('placing');$('bm').textContent='Messen beenden';mrefresh();};
-$('mu').onclick=()=>{wps.pop();mrefresh();};
+function endMeasure(){measuring=false;document.body.classList.remove('messen');wps=[];mrefresh();$('mp').style.display='none';document.body.classList.remove('placing');$('bm').textContent='Messen';}
+$('bm').onclick=()=>{if(measuring){endMeasure();return;}stopMode();measuring=true;document.body.classList.add('messen');$('tools').classList.remove('open');$('card').classList.remove('on');$('mp').style.display='block';document.body.classList.add('placing');$('bm').textContent='Messen beenden';mrefresh();};
+$('mu').onclick=()=>{wps.pop();mrefresh();};$('mx').onclick=()=>endMeasure();
+$('mw').onclick=()=>{mweg=true;localStorage.setItem('xmweg','1');mrefresh();};$('ml').onclick=()=>{mweg=false;localStorage.setItem('xmweg','0');mrefresh();};$('mfu').onclick=()=>{mpferd=false;mrefresh();};$('mpf').onclick=()=>{mpferd=true;mrefresh();};
 $('mz').onclick=()=>{wps=[];mrefresh();};
 $('mp0').onclick=()=>{if(party){wps=[party.slice()];mrefresh();}else toast('Erst die Gruppe platzieren');};
 ['ms','sf','sh'].forEach(i=>$(i).addEventListener('input',()=>{localStorage.setItem('x'+i,$(i).value);mrefresh();}));
@@ -728,7 +824,7 @@ const PINK=[[2896,2821,136],[3237,2710,54],[2871,2685,58],[2804,2721,40],[3271,2
 function land(x,y){ // [Berge, Bäume]
   if(LQ())return['fels','laub'];
   if(y<1010&&x>2300&&x<3640)return['eis','nadel'];
-  if(x<1750)return['fluch','tot'];
+  if(x<1750)return frei(gebiet(x,y))?['fels','laub']:['fluch','tot'];
   if(x<3800){const in_=q=>q.some(p=>Math.hypot(x-p[0],y-p[1])<p[2]);return['karst',in_(PINK)?'kirsch':in_(BAMBUS)?'bambus':'laub'];}
   if(y>2370)return['vulkan','glut'];
   if(y>1950)return['sand','laub'];
@@ -745,12 +841,14 @@ const DRAW={
 };
 // Bauwerke und Landschaft aus img/bauten.webp: Name:[erstes Bild, Anzahl Varianten]
 const BAT=new Image();BAT.src='img/bauten.webp';BAT.onload=()=>symL.draw();
-const BAU={"dorf":[0,3],"muehle":[3,1],"feuer":[4,1],"hafen":[5,1],"lager":[6,1],"dornen":[7,1],"ruine":[8,1],"schwarztuerme":[9,1],"silbermond":[10,1],"elfstadt":[11,2],"zwoelf":[13,1],"sturmturm":[14,1],"sturm":[15,1],"sternwarte":[16,1],"glashaus":[17,1],"elfhaus":[18,1],"schaedel":[19,1],"tempel":[20,1],"kaefig":[21,1],"zwergentor":[22,1],"zwergenstadt":[23,1],"haemmer":[24,1],"kloster":[25,1],"pilze":[26,2],"quellen":[28,1],"riesenhand":[29,1],"glas":[30,3],"glasflaeche":[33,2],"palme":[35,3],"rippen":[38,1],"schiff":[39,2],"segelstadt":[41,1],"nadel":[42,1],"armee":[43,1],"wunschbaum":[44,1],"langhaus":[45,2],"hohenherd":[47,1],"eisstadt":[48,1],"nimmerruh":[49,1],"eisdom":[50,1],"nagel":[51,1],"mauer":[52,1],"eier":[53,1],"nordlicht":[54,1],"gasthaus":[55,1],"pinguinburg":[56,1],"grabhuegel":[57,1],"stiefel":[58,1],"pfahlbau":[59,1],"gelbhaus":[60,1],"kroete":[61,1],"amboss":[62,1],"speicher":[63,1],"grenzturm":[64,1],"klippe":[65,1],"halle":[66,1],"weinschloss":[67,1],"brueckenburg":[68,1],"acker":[69,5],"wein":[74,2],"duene":[76,4],"lava":[80,4],"eisstachel":[84,4],"bluteis":[88,3],"scholle":[91,5],"huegel":[96,4],"wehe":[100,4],"schilf":[104,3]};
-const NATUR=new Set(['palme','acker','wein','duene','lava','eisstachel','scholle','huegel','wehe','schilf']);
-for(const n in BAU)DRAW[n]=(c,x,y,s)=>{if(!BAT.naturalWidth)return;const i=BAU[n][0]+variante(x,y,BAU[n][1]),w=104*s;c.drawImage(BAT,i%14*128,(i/14|0)*128,128,128,x-w/2,y-w*.86,w,w);};
+const BAU={"dorf":[0,3],"muehle":[3,1],"feuer":[4,1],"hafen":[5,1],"lager":[6,1],"dornen":[7,1],"ruine":[8,1],"schwarztuerme":[9,1],"silbermond":[10,1],"elfstadt":[11,2],"zwoelf":[13,1],"sturmturm":[14,1],"sturm":[15,1],"sternwarte":[16,1],"glashaus":[17,1],"elfhaus":[18,1],"schaedel":[19,1],"tempel":[20,1],"kaefig":[21,1],"zwergentor":[22,1],"zwergenstadt":[23,1],"haemmer":[24,1],"kloster":[25,1],"pilze":[26,2],"quellen":[28,1],"riesenhand":[29,1],"glas":[30,3],"glasflaeche":[33,2],"palme":[35,3],"rippen":[38,1],"schiff":[39,2],"segelstadt":[41,1],"nadel":[42,1],"armee":[43,1],"wunschbaum":[44,1],"langhaus":[45,2],"hohenherd":[47,1],"eisstadt":[48,1],"nimmerruh":[49,1],"eisdom":[50,1],"nagel":[51,1],"mauer":[52,1],"eier":[53,1],"nordlicht":[54,1],"gasthaus":[55,1],"pinguinburg":[56,1],"grabhuegel":[57,1],"stiefel":[58,1],"pfahlbau":[59,1],"gelbhaus":[60,1],"kroete":[61,1],"amboss":[62,1],"speicher":[63,1],"grenzturm":[64,1],"klippe":[65,1],"halle":[66,1],"weinschloss":[67,1],"brueckenburg":[68,1],"acker":[69,5],"wein":[74,2],"duene":[76,4],"lava":[80,4],"eisstachel":[84,4],"bluteis":[88,3],"scholle":[91,5],"huegel":[96,4],"wehe":[100,4],"schilf":[104,3],"hochwind":[107,1],"erntekron":[108,1],"rabenthron":[109,1],"perlhafen":[110,1],"chorheim":[111,1],"schildfels":[112,1],"abendrot":[113,1],"statuen":[114,4],"klippen":[118,1],"haus1":[119,1],"kaserne":[120,1],"esse":[121,1],"sonnenuhr":[122,1],"rast":[123,1],"riss":[124,4],"auge":[128,1],"blumen":[129,3]};
+const BATF=new Image();BATF.src='img/bauten-fluch.webp';BATF.onload=()=>symL.draw(); // dieselben Bilder, verflucht
+const NURFLUCH=new Set(['riss','auge']),NURFREI=new Set(['huegel','blumen']);
+const NATUR=new Set(['blumen','palme','acker','wein','duene','lava','eisstachel','scholle','huegel','wehe','schilf']);
+for(const n in BAU)DRAW[n]=(c,x,y,s)=>{let B=BAT;if(x<1750&&!LQ()){if(frei(gebiet(x,y))){if(NURFLUCH.has(n))return;}else{if(NURFREI.has(n))return;B=BATF;}}if(!B.naturalWidth)return;const i=BAU[n][0]+variante(x,y,BAU[n][1]),w=104*s;c.drawImage(B,i%14*128,(i/14|0)*128,128,128,x-w/2,y-w*.86,w,w);};
 DRAW.kirsch=(c,x,y,s)=>{const w=60*s;img(c,(12+variante(x,y,6))*96,1392,96,96,x-w/2,y+9*s-w*.84,w,w);};
 // Spieler sehen ein Bauwerk erst, wenn der Ort dazu freigegeben ist
-const zeigen=q=>!PV||NATUR.has(q.t)||!(BAU[q.t]||q.t==='kirsch')||places.some(p=>(p.tier==='place'||p.tier==='detail')&&Math.hypot(p.x-q.x,p.y-q.y)<({mauer:90,glas:50,glasflaeche:50,schiff:50,pilze:50,bluteis:50}[q.t]||20));
+const zeigen=q=>q.t==='rast'?map.getZoom()>fit+.7*(map.getMaxZoom()-fit)&&(!PV||places.some(p=>p.tier==='inn'&&Math.hypot(p.x-q.x,p.y-q.y)<9)):!PV||NATUR.has(q.t)||!(BAU[q.t]||q.t==='kirsch')||places.some(p=>(p.tier==='place'||p.tier==='detail')&&Math.hypot(p.x-q.x,p.y-q.y)<({mauer:90,glas:50,glasflaeche:50,schiff:50,pilze:50,bluteis:50}[q.t]||20));
 // Zeichenfläche über der Karte, die beim Verschieben und Zoomen mitläuft
 const Paint=L.Layer.extend({
   initialize(pane,paint){this._p=pane;this._f=paint;},
@@ -784,11 +882,11 @@ const KORN=(()=>{const n=256,e=document.createElement('canvas');e.width=e.height
 const trace=(c,p)=>{c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length-1;i++)c.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);const e=p[p.length-1];c.lineTo(e[0],e[1]);};
 const wegL=new Paint('wege',(c,k,x0,y0,x1,y1)=>{
   if(!wege||city())return;
-  const g=(a,b,d)=>{const q=c.createLinearGradient(0,1900,0,2460);q.addColorStop(0,a);q.addColorStop(.2,b);q.addColorStop(.72,b);q.addColorStop(1,d);return[q,a];}; // [Aldoria: Verlauf nach Süden, Shanora: grün]
+  const g=(a,b,d)=>{const q=c.createLinearGradient(0,1900,0,2460);q.addColorStop(0,a);q.addColorStop(.2,b);q.addColorStop(.72,b);q.addColorStop(1,d);return[q,a,a==='#c2ab76'?'#77746b':a.endsWith('.42)')?'rgba(6,8,8,.6)':'rgba(160,156,146,.35)'];}; // [Aldoria: Verlauf nach Süden, Shanora und freies Cortesa: grün, verfluchtes Cortesa: grau]
   const rand=g('rgba(38,42,16,.42)','rgba(104,66,20,.34)','rgba(20,8,4,.5)'),weg=g('#c2ab76','#a77a38','#a88263'),hell=g('rgba(232,216,170,.55)','rgba(206,164,92,.45)','rgba(208,172,142,.45)');
   const G=wege.wege.filter(w=>w[0]==='g'),D=PV?[]:wege.wege.filter(w=>w[0]!=='g'),px=n=>n/k;
   c.lineCap='round';c.lineJoin='round';
-  const all=(l,s,w)=>{c.lineWidth=w;l.forEach(q=>{c.strokeStyle=s[q[1][0][0]<3800?1:0];trace(c,q[1]);c.stroke();});};
+  const all=(l,s,w)=>{c.lineWidth=w;l.forEach(q=>{const z=q[1][q[1].length>>1];c.strokeStyle=s[z[0]<1750&&!frei(gebiet(z[0],z[1]))?2:z[0]<3800?1:0];trace(c,q[1]);c.stroke();});};
   if((map.getZoom()-fit)/(map.getMaxZoom()-fit)>.5){all(D,rand,Math.max(3,px(1.6)));c.setLineDash([7,2.6]);all(D,weg,Math.max(1.5,px(.9)));c.setLineDash([]);}
   all(G,rand,Math.max(5.4,px(1.9)));all(G,weg,Math.max(3,px(1.1)));if(k>.7)all(G,hell,.9);
   if(k>.42){const t=c.createPattern(KORN,'repeat');t.setTransform(new DOMMatrix([.42,0,0,.42,0,0]));c.globalCompositeOperation='destination-out';c.fillStyle=t;c.fillRect(x0,y0,x1-x0,y1-y0);c.globalCompositeOperation='source-over';}
@@ -803,7 +901,7 @@ const wegL=new Paint('wege',(c,k,x0,y0,x1,y1)=>{
   [-1,1].forEach(s=>{c.save();c.scale(s,1);c.fillStyle='rgba(8,18,26,.5)';c.fillRect(1.6,-2.4,8,6.6);c.beginPath();c.moveTo(10.5,-3.6);c.lineTo(3.2,-3.6);c.lineTo(1.5,-1.9);c.lineTo(3,-.7);c.lineTo(.9,.7);c.lineTo(2.7,1.9);c.lineTo(2,3.6);c.lineTo(10.5,3.6);c.closePath();c.fillStyle='#a5977d';c.fill();c.strokeStyle='#33281b';c.lineWidth=.8;c.stroke();c.lineWidth=.35;[5,7,9].forEach(i=>{c.beginPath();c.moveTo(i,-3.6);c.lineTo(i,3.6);c.stroke();});c.restore();});
   c.fillStyle='#8c806b';[[-.4,5.2,1.3],[.9,7.3,1],[-1.1,-5.4,1.1]].forEach(q=>{c.beginPath();c.arc(q[0],q[1],q[2],0,7);c.fill();});c.restore();
 }).addTo(map);
-fetch('data/wege.json').then(r=>r.ok?r.json():null).then(w=>{wege=w;wegL.draw();}).catch(()=>{});
+fetch('data/wege.json').then(r=>r.ok?r.json():null).then(w=>{wege=w;NET=null;wegL.draw();}).catch(()=>{});
 $('tg').onclick=()=>{const o=$('tools').classList.toggle('open');$('tg').setAttribute('aria-expanded',o);};
 const SPACING={tree:30,mountain:56};
 function stamp(x,y){const o={t:stool,x:Math.round(x),y:Math.round(y),s:+(.85+Math.random()*.3).toFixed(2)};syms.push(o);strokes[strokes.length-1].push(o);}
