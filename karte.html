@@ -306,7 +306,7 @@ async function load(first){
   if(!pins.length&&!LQ())pins=await j('data/places.json');
   borders=await j('api/borders'+LQ());
   syms=(await j('api/symbols'+LQ())).map(a=>({t:a[0],x:a[1],y:a[2],s:a[3]}));
-  rebuild();drawBorders();symL.draw();loadParty();limitView();
+  rebuild();drawBorders();symL.draw();wegL.draw();loadParty();limitView();
 }
 async function readLayers(){
   const ls=await fetch('api/layers',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
@@ -696,41 +696,78 @@ $('bf').onclick=async()=>{
   drawBorders();stopMode();
 };
 
-// ---- Symbole (Bäume, Berge, Vulkane, Schlösser) auf einer Zeichenfläche ----
+// ---- Symbole (Bäume, Berge, Vulkane, Burgen): gemalte Bilder aus img/symbole.webp, je nach Landschaft ----
+const ATL=new Image();ATL.src='img/symbole.webp';ATL.onload=()=>symL.draw();
+const ROW={fels:0,eis:1,vulkan:2,sand:3,fluch:4},TR={laub:[0,0],elf:[6,0],kirsch:[12,0],tot:[0,1],nadel:[6,1],glut:[12,1]};
+const PINK=[[2898,2808,230],[3229,2707,95]]; // Kirschblüten auf Shanora
+function land(x,y){ // [Berge, Bäume]
+  if(LQ())return['fels','laub'];
+  if(y<1010&&x>2300&&x<3640)return['eis','nadel'];
+  if(x<1750)return['fluch','tot'];
+  if(x<3800)return['fels',PINK.some(p=>Math.hypot(x-p[0],y-p[1])<p[2])?'kirsch':'laub'];
+  if(y>2370)return['vulkan','glut'];
+  if(y>1950)return['sand','laub'];
+  return['fels',y<1250?'elf':'laub'];
+}
+const variante=(x,y,n)=>Math.abs(Math.imul(Math.round(x)*73856093^Math.round(y)*19349663,2654435761)>>>8)%n;
+const img=(c,sx,sy,sw,sh,x,y,w,h)=>c.drawImage(ATL,sx,sy,sw,sh,x,y,w,h);
 const DRAW={
-  tree(c,x,y,s){c.lineWidth=2*s;c.strokeStyle=SNOW?'#3d4f57':'#14240f';c.fillStyle=SNOW?'#b9cdd0':'#2c5a2b';
-    c.beginPath();c.moveTo(x,y);c.lineTo(x,y+9*s);c.stroke();
-    c.beginPath();c.ellipse(x,y-12*s,14*s,17*s,0,0,6.283);c.fill();c.stroke();},
-  mountain(c,x,y,s){c.lineWidth=2.4*s;c.strokeStyle='#3a2a18';c.lineJoin='round';c.fillStyle=SNOW?'#f4f7fa':'#d7c79c';
-    c.beginPath();c.moveTo(x-38*s,y);c.lineTo(x-4*s,y-52*s);c.lineTo(x+10*s,y-30*s);c.lineTo(x+22*s,y-44*s);c.lineTo(x+44*s,y);c.closePath();c.fill();c.stroke();
-    c.fillStyle=SNOW?'#aebdca':'#a8956a';c.beginPath();c.moveTo(x-4*s,y-52*s);c.lineTo(x+10*s,y-30*s);c.lineTo(x+4*s,y);c.lineTo(x-12*s,y-8*s);c.closePath();c.fill();c.stroke();},
-  volcano(c,x,y,s){c.lineWidth=2.4*s;c.strokeStyle='#3a2a18';c.lineJoin='round';c.fillStyle='#8f7c62';
-    c.beginPath();c.moveTo(x-48*s,y);c.lineTo(x-14*s,y-52*s);c.lineTo(x+14*s,y-52*s);c.lineTo(x+48*s,y);c.closePath();c.fill();c.stroke();
-    c.fillStyle='#d8572a';c.beginPath();c.ellipse(x,y-52*s,14*s,5*s,0,0,6.283);c.fill();c.stroke();
-    c.strokeStyle='#6b6258';c.beginPath();c.moveTo(x+4*s,y-58*s);c.bezierCurveTo(x+16*s,y-70*s,x-6*s,y-78*s,x+8*s,y-92*s);c.stroke();},
-  castle(c,x,y,s){c.lineWidth=2.4*s;c.strokeStyle='#3a2a18';c.lineJoin='round';c.fillStyle=SNOW?'#e3ebf2':'#eadfc2';
-    c.fillRect(x-24*s,y-34*s,48*s,34*s);c.strokeRect(x-24*s,y-34*s,48*s,34*s);
-    [-36,22].forEach(o=>{c.fillRect(x+o*s,y-54*s,14*s,54*s);c.strokeRect(x+o*s,y-54*s,14*s,54*s);
-      for(let i=0;i<3;i++)c.fillRect(x+(o+i*5)*s,y-60*s,4*s,6*s);});
-    c.fillStyle='#3a2a18';c.beginPath();c.moveTo(x-7*s,y);c.lineTo(x-7*s,y-14*s);c.arc(x,y-14*s,7*s,Math.PI,0);c.lineTo(x+7*s,y);c.fill();}
+  tree(c,x,y,s){const t=TR[land(x,y)[1]],w=60*s;img(c,(t[0]+variante(x,y,6))*96,1392+t[1]*96,96,96,x-w/2,y+9*s-w*.84,w,w);},
+  mountain(c,x,y,s){const w=132*s*(.86+.05*variante(y,x,7)),h=w*232/288;img(c,variante(x,y,6)*288,ROW[land(x,y)[0]]*232,288,232,x-w/2,y-h*.80,w,h);},
+  volcano(c,x,y,s){const b=land(x,y)[0],w=150*s,h=w*232/288;img(c,(b==='eis'?3:b==='fels'?2:variante(x,y,2))*288,1160,288,232,x-w/2,y-h*.80,w,h);},
+  castle(c,x,y,s){const w=104*s;img(c,land(x,y)[0]==='eis'?96:0,1584,96,96,x-w/2,y-w*.84,w,w);}
 };
-let SNOW=false; // auf Whitreach liegt Schnee
-const SymLayer=L.Layer.extend({
+// Zeichenfläche über der Karte, die beim Verschieben und Zoomen mitläuft
+const Paint=L.Layer.extend({
+  initialize(pane,paint){this._p=pane;this._f=paint;},
   onAdd(m){this._c=L.DomUtil.create('canvas','leaflet-zoom-animated');this._c.style.pointerEvents='none';
-    m.getPane('overlayPane').appendChild(this._c);this._reset();},
+    m.getPane(this._p).appendChild(this._c);this._reset();},
   onRemove(){L.DomUtil.remove(this._c);},
   getEvents(){return{move:this._reset,zoomend:this._reset,resize:this._reset,zoomanim:this._anim};},
   _anim(e){const m=this._map;L.DomUtil.setTransform(this._c,m._latLngToNewLayerPoint(m.getBounds().getNorthWest(),e.zoom,e.center),m.getZoomScale(e.zoom));},
-  _reset(){const m=this._map,sz=m.getSize(),c=this._c;L.DomUtil.setPosition(c,m.containerPointToLayerPoint([0,0]));c.width=sz.x;c.height=sz.y;this.draw();},
+  _reset(){const m=this._map,sz=m.getSize(),c=this._c,r=Math.min(2,devicePixelRatio||1);L.DomUtil.setPosition(c,m.containerPointToLayerPoint([0,0]));
+    if(c.width!==Math.round(sz.x*r)||c.height!==Math.round(sz.y*r)){c.width=Math.round(sz.x*r);c.height=Math.round(sz.y*r);c.style.width=sz.x+'px';c.style.height=sz.y+'px';}this.draw();},
   draw(){
     const m=this._map;if(!m)return;
-    const c=this._c.getContext('2d'),k=2**(m.getZoom()-NZ),tl=m.getPixelBounds().min,sz=m.getSize();
-    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,sz.x,sz.y);c.setTransform(k,0,0,k,-tl.x,-tl.y);
-    const x0=tl.x/k-100,x1=(tl.x+sz.x)/k+100,y0=tl.y/k-100,y1=(tl.y+sz.y)/k+160;
-    syms.filter(q=>q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1).sort((a,b)=>a.y-b.y).forEach(q=>(SNOW=!LQ()&&q.y<960&&q.x>2330&&q.x<3610,DRAW[q.t])&&DRAW[q.t](c,q.x,q.y,q.s));
+    const c=this._c.getContext('2d'),r=Math.min(2,devicePixelRatio||1),k=2**(m.getZoom()-NZ),tl=m.getPixelBounds().min,sz=m.getSize();
+    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,this._c.width,this._c.height);c.setTransform(k*r,0,0,k*r,-tl.x*r,-tl.y*r);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+    this._f(c,k,tl.x/k-100,tl.y/k-100,(tl.x+sz.x)/k+100,(tl.y+sz.y)/k+160);
   }
 });
-const symL=new SymLayer().addTo(map);
+const symL=new Paint('overlayPane',(c,k,x0,y0,x1,y1)=>{
+  if(ATL.complete&&ATL.naturalWidth)syms.filter(q=>q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1&&DRAW[q.t]).sort((a,b)=>a.y-b.y).forEach(q=>DRAW[q.t](c,q.x,q.y,q.s));
+}).addTo(map);
+// ---- Wege: liegen unter Symbolen und Grenzen. Die Spieler sehen nur die großen Straßen ----
+const wp=map.createPane('wege');wp.style.zIndex=350;wp.style.opacity=.86;wp.style.pointerEvents='none';
+let wege=null;
+// Körnung: Boden und Gras scheinen an vielen Stellen durch, dadurch wirken die Wege ausgetreten statt glatt
+const KORN=(()=>{const n=256,e=document.createElement('canvas');e.width=e.height=n;const x=e.getContext('2d'),d=x.createImageData(n,n),v=new Float32Array(n*n);let z=7;const rnd=()=>(z=Math.imul(z,1103515245)+12345&2147483647)/2147483647;
+  [[4,.42],[11,.33],[32,.25]].forEach(([g,a])=>{const w=[...Array(Math.ceil(n/g)**2)].map(rnd),m=Math.ceil(n/g),f=t=>t*t*(3-2*t);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=i*m/n,Y=j*m/n,p=X|0,q=Y|0,u=f(X-p),h=f(Y-q),W=(r,s)=>w[(s%m)*m+r%m];v[j*n+i]+=a*((W(p,q)*(1-u)+W(p+1,q)*u)*(1-h)+(W(p,q+1)*(1-u)+W(p+1,q+1)*u)*h);}});
+  for(let i=0;i<n*n;i++)d.data[i*4+3]=255*Math.max(0,Math.min(.9,(v[i]-.42)*2.9));x.putImageData(d,0,0);return e;})();
+const trace=(c,p)=>{c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length-1;i++)c.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);const e=p[p.length-1];c.lineTo(e[0],e[1]);};
+const wegL=new Paint('wege',(c,k,x0,y0,x1,y1)=>{
+  if(!wege||city())return;
+  const g=(a,b,d)=>{const q=c.createLinearGradient(0,1900,0,2460);q.addColorStop(0,a);q.addColorStop(.2,b);q.addColorStop(.72,b);q.addColorStop(1,d);return q;};
+  const rand=g('rgba(38,42,16,.42)','rgba(104,66,20,.34)','rgba(20,8,4,.5)'),weg=g('#c2ab76','#a77a38','#a88263'),hell=g('rgba(232,216,170,.55)','rgba(206,164,92,.45)','rgba(208,172,142,.45)');
+  const G=wege.wege.filter(w=>w[0]==='g'),D=PV?[]:wege.wege.filter(w=>w[0]!=='g'),px=n=>n/k;
+  c.lineCap='round';c.lineJoin='round';
+  const all=(l,s,w)=>{c.strokeStyle=s;c.lineWidth=w;l.forEach(q=>{trace(c,q[1]);c.stroke();});};
+  if(k>.42){all(D,rand,Math.max(3,px(1.6)));c.setLineDash([7,2.6]);all(D,weg,Math.max(1.5,px(.9)));c.setLineDash([]);}
+  all(G,rand,Math.max(5.4,px(1.9)));all(G,weg,Math.max(3,px(1.1)));if(k>.7)all(G,hell,.9);
+  if(k>.42){const t=c.createPattern(KORN,'repeat');t.setTransform(new DOMMatrix([.42,0,0,.42,0,0]));c.globalCompositeOperation='destination-out';c.fillStyle=t;c.fillRect(x0,y0,x1-x0,y1-y0);c.globalCompositeOperation='source-over';}
+  // Fähre: der Weg endet am Ufer, über das Wasser führt nur eine gepunktete Linie mit Boot
+  wege.faehren.forEach(f=>{const l=()=>{c.beginPath();c.moveTo(f[0],f[1]);c.lineTo(f[2],f[3]);c.stroke();},x=(f[0]+f[2])/2,y=(f[1]+f[3])/2;
+    c.lineCap='butt';c.globalCompositeOperation='destination-out';c.strokeStyle='#000';c.lineWidth=14;l();c.globalCompositeOperation='source-over';c.lineCap='round';
+    c.strokeStyle='rgba(243,230,195,.85)';c.lineWidth=Math.max(.9,px(.8));c.setLineDash([.1,2.8]);l();c.setLineDash([]);
+    c.fillStyle='#6b4526';c.strokeStyle='#2a1a0e';c.lineWidth=.5;c.beginPath();c.moveTo(x-4.4,y-.4);c.quadraticCurveTo(x,y+4.2,x+4.4,y-.4);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#f3e6c3';c.beginPath();c.moveTo(x-.3,y-7.4);c.quadraticCurveTo(x+4.4,y-4,x+3.2,y-1.4);c.lineTo(x-.3,y-1.4);c.closePath();c.fill();c.stroke();});
+  // zerstörte Brücke: zwei Stümpfe, dazwischen Trümmer
+  const [ax,ay,bx,by]=wege.ruine,t=Math.atan2(by-ay,bx-ax);c.save();c.translate((ax+bx)/2,(ay+by)/2);c.rotate(t);
+  [-1,1].forEach(s=>{c.save();c.scale(s,1);c.fillStyle='rgba(8,18,26,.5)';c.fillRect(1.6,-2.4,8,6.6);c.beginPath();c.moveTo(10.5,-3.6);c.lineTo(3.2,-3.6);c.lineTo(1.5,-1.9);c.lineTo(3,-.7);c.lineTo(.9,.7);c.lineTo(2.7,1.9);c.lineTo(2,3.6);c.lineTo(10.5,3.6);c.closePath();c.fillStyle='#a5977d';c.fill();c.strokeStyle='#33281b';c.lineWidth=.8;c.stroke();c.lineWidth=.35;[5,7,9].forEach(i=>{c.beginPath();c.moveTo(i,-3.6);c.lineTo(i,3.6);c.stroke();});c.restore();});
+  c.fillStyle='#8c806b';[[-.4,5.2,1.3],[.9,7.3,1],[-1.1,-5.4,1.1]].forEach(q=>{c.beginPath();c.arc(q[0],q[1],q[2],0,7);c.fill();});c.restore();
+}).addTo(map);
+fetch('data/wege.json').then(r=>r.ok?r.json():null).then(w=>{wege=w;wegL.draw();}).catch(()=>{});
 $('tg').onclick=()=>{const o=$('tools').classList.toggle('open');$('tg').setAttribute('aria-expanded',o);};
 const SPACING={tree:30,mountain:56};
 function stamp(x,y){const o={t:stool,x:Math.round(x),y:Math.round(y),s:+(.85+Math.random()*.3).toFixed(2)};syms.push(o);strokes[strokes.length-1].push(o);}
