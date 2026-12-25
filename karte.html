@@ -743,6 +743,14 @@ const DRAW={
   feld(c,x,y,s){const w=96*s;img(c,(3+variante(x,y,3))*96,1584,96,96,x-w/2,y-w*.62,w,w);},
   castle(c,x,y,s){const w=104*s;img(c,({eis:96,karst:192})[land(x,y)[0]]||0,1584,96,96,x-w/2,y-w*.84,w,w);}
 };
+// Bauwerke und Landschaft aus img/bauten.webp: Name:[erstes Bild, Anzahl Varianten]
+const BAT=new Image();BAT.src='img/bauten.webp';BAT.onload=()=>symL.draw();
+const BAU={"dorf":[0,3],"muehle":[3,1],"feuer":[4,1],"hafen":[5,1],"lager":[6,1],"dornen":[7,1],"ruine":[8,1],"schwarztuerme":[9,1],"silbermond":[10,1],"elfstadt":[11,2],"zwoelf":[13,1],"sturmturm":[14,1],"sturm":[15,1],"sternwarte":[16,1],"glashaus":[17,1],"elfhaus":[18,1],"schaedel":[19,1],"tempel":[20,1],"kaefig":[21,1],"zwergentor":[22,1],"zwergenstadt":[23,1],"haemmer":[24,1],"kloster":[25,1],"pilze":[26,2],"quellen":[28,1],"riesenhand":[29,1],"glas":[30,3],"glasflaeche":[33,2],"palme":[35,3],"rippen":[38,1],"schiff":[39,2],"segelstadt":[41,1],"nadel":[42,1],"armee":[43,1],"wunschbaum":[44,1],"langhaus":[45,2],"hohenherd":[47,1],"eisstadt":[48,1],"nimmerruh":[49,1],"eisdom":[50,1],"nagel":[51,1],"mauer":[52,1],"eier":[53,1],"nordlicht":[54,1],"gasthaus":[55,1],"pinguinburg":[56,1],"grabhuegel":[57,1],"stiefel":[58,1],"pfahlbau":[59,1],"gelbhaus":[60,1],"kroete":[61,1],"amboss":[62,1],"speicher":[63,1],"grenzturm":[64,1],"klippe":[65,1],"halle":[66,1],"weinschloss":[67,1],"brueckenburg":[68,1],"acker":[69,5],"wein":[74,2],"duene":[76,4],"lava":[80,4],"eisstachel":[84,4],"bluteis":[88,3],"scholle":[91,5],"huegel":[96,4],"wehe":[100,4],"schilf":[104,3]};
+const NATUR=new Set(['palme','acker','wein','duene','lava','eisstachel','scholle','huegel','wehe','schilf']);
+for(const n in BAU)DRAW[n]=(c,x,y,s)=>{if(!BAT.naturalWidth)return;const i=BAU[n][0]+variante(x,y,BAU[n][1]),w=104*s;c.drawImage(BAT,i%14*128,(i/14|0)*128,128,128,x-w/2,y-w*.86,w,w);};
+DRAW.kirsch=(c,x,y,s)=>{const w=60*s;img(c,(12+variante(x,y,6))*96,1392,96,96,x-w/2,y+9*s-w*.84,w,w);};
+// Spieler sehen ein Bauwerk erst, wenn der Ort dazu freigegeben ist
+const zeigen=q=>!PV||NATUR.has(q.t)||!(BAU[q.t]||q.t==='kirsch')||places.some(p=>Math.hypot(p.x-q.x,p.y-q.y)<(q.t==='mauer'?90:48));
 // Zeichenfläche über der Karte, die beim Verschieben und Zoomen mitläuft
 const Paint=L.Layer.extend({
   initialize(pane,paint){this._p=pane;this._f=paint;},
@@ -763,7 +771,7 @@ const Paint=L.Layer.extend({
 // Das Einblenden sitzt auf der Ebene, nicht auf der Zeichenfläche: Deren transition gehört der Zoom-Animation
 const syp=map.createPane('symbole');syp.style.cssText+=';z-index:390;pointer-events:none;transition:opacity .35s';
 const symL=new Paint('symbole',(c,k,x0,y0,x1,y1)=>{
-  if(ATL.complete&&ATL.naturalWidth)syms.filter(q=>q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1&&DRAW[q.t]).sort((a,b)=>a.y-b.y).forEach(q=>DRAW[q.t](c,q.x,q.y,q.s));
+  if(ATL.complete&&ATL.naturalWidth)syms.filter(q=>q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1&&DRAW[q.t]&&zeigen(q)).sort((a,b)=>a.y-b.y).forEach(q=>DRAW[q.t](c,q.x,q.y,q.s));
 }).addTo(map);
 // ---- Wege: liegen unter Symbolen und Grenzen. Die Spieler sehen nur die großen Straßen ----
 const wp=map.createPane('wege');wp.style.zIndex=350;wp.style.opacity=.86;wp.style.pointerEvents='none';wp.style.transition='opacity .35s';
