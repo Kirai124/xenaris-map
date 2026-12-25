@@ -698,7 +698,7 @@ $('bf').onclick=async()=>{
 
 // ---- Symbole (Bäume, Berge, Vulkane, Schlösser) auf einer Zeichenfläche ----
 const DRAW={
-  tree(c,x,y,s){c.lineWidth=2*s;c.strokeStyle=SNOW?'#3d4f57':'#2f3a1c';c.fillStyle=SNOW?'#b9cdd0':'#6b8f47';
+  tree(c,x,y,s){c.lineWidth=2*s;c.strokeStyle=SNOW?'#3d4f57':'#14240f';c.fillStyle=SNOW?'#b9cdd0':'#2c5a2b';
     c.beginPath();c.moveTo(x,y);c.lineTo(x,y+9*s);c.stroke();
     c.beginPath();c.ellipse(x,y-12*s,14*s,17*s,0,0,6.283);c.fill();c.stroke();},
   mountain(c,x,y,s){c.lineWidth=2.4*s;c.strokeStyle='#3a2a18';c.lineJoin='round';c.fillStyle=SNOW?'#f4f7fa':'#d7c79c';
