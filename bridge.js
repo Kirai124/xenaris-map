@@ -30,7 +30,7 @@
     [['ms', 1.6], ['sf', 20], ['sh', 32]].forEach(([i, d]) => $(i).value = localStorage.getItem('x' + i) || d);
   }
   const ask = path => new Promise(ok => {
-    const d = document.createElement('dialog'), n = { 'places.json': 'Orte', 'borders.json': 'Grenzen', 'symbols.json': 'Symbole', 'party.json': 'Party-Marker' }[path.split('/').pop()] || path;
+    const d = document.createElement('dialog'), n = { 'places.json': 'Orte', 'borders.json': 'Grenzen', 'symbols.json': 'Symbole', 'party.json': 'Gruppen-Marker', 'layers.json': 'Liste der Stadtkarten' }[path.split('/').pop()] || path;
     d.innerHTML = '<h3>Zwei Versionen</h3><p></p><div class="row"><button type="button" value="mine">Von diesem Gerät</button><button type="button" class="sec" value="theirs">Von GitHub</button></div>';
     d.querySelector('p').textContent = n + ': Du hast auf zwei Geräten dasselbe geändert. Welche Version soll bleiben? Die GitHub-Version findest du danach immer noch im Verlauf des Repos.';
     d.oncancel = e => e.preventDefault();
