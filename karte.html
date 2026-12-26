@@ -324,7 +324,7 @@ let all=[],places=[],cur=null;
 let REG=null,FREI=new Set();const GB=new Map(),frei=id=>FREI.has(id);
 map.createPane('gruen').style.cssText+=';z-index:300;pointer-events:none';const gl=L.layerGroup().addTo(map);
 function gebiet(x,y){
-  if(!REG||x>1750)return'';const k=Math.round(x)*8192+Math.round(y);let g=GB.get(k);if(g)return g;
+  if(y<1010&&x>2300&&x<3700)return'whitreach';if(!REG||x>1750)return'';const k=Math.round(x)*8192+Math.round(y);let g=GB.get(k);if(g)return g;
   const f=(n,v,A)=>{const l=REG.linien[n],t=Math.max(0,Math.min(A.length-1.001,(v-A[0])/(A[1]-A[0]))),i=t|0;return l[i]+(l[i+1]-l[i])*(t-i);},X=REG.xs,Y=REG.ys;
   g=y<f('ab',x,X)?'co-windmark':y<f('bc',x,X)?'co-goldauen':y<f('ef',x,X)||(x<640&&y<2600)?(x<f('pd',y,Y)?'co-perlenkueste':y<f('ce',x,X)?'co-herzland':'co-liederwald'):x<f('eg',y,Y)?'co-eisenhag':'co-nachtmark';
   GB.set(k,g);return g;
@@ -473,7 +473,7 @@ function show(p){
   (p.sub||[]).forEach(u=>{const b=document.createElement('button');b.type='button';b.className='sec chip';b.textContent=u.name;b.onclick=()=>showSub(p,u);sl.appendChild(b);});
   const sd=$('csubd');sd.open=false;sd.style.display=p.sub&&p.sub.length?'block':'none';sd.firstElementChild.textContent='Unterorte ('+(p.sub||[]).length+')';zeit(p,false);
   $('cback').style.display=p.parent?'inline-block':'none';
-  $('ct').textContent=p.name;$('ck').textContent=(p.kind||'')+(p.id==='cartesa'&&!PV?' · '+FREI.size+' von 7 Regionen frei':'');
+  $('ct').textContent=p.name;$('ck').textContent=(p.kind||'')+(p.id==='cartesa'&&!PV?' · '+[...FREI].filter(i=>i.startsWith('co-')).length+' von 7 Regionen frei':'');
   $('cb').style.display=p.file?'inline-block':'none';$('ce').style.display=p.pin?'inline-block':'none';
   $('cmap').style.display=p.map?'inline-block':'none';$('cpt').style.display=$('csh').style.display=p.pin?'inline-block':'none';
   $('card').classList.add('on');
@@ -482,14 +482,15 @@ function show(p){
 function zeit(p,alt){
   const f=p.x&&frei(gebiet(p.x,p.y));$('czeit').style.display=p.frueher&&!PV?'flex':'none';$('cheu').classList.toggle('on',!alt);$('cfr').classList.toggle('on',alt);
   $('cs').textContent=(alt?p.frueher:f&&p.befreit)||p.summary||'';
-  const b=$('cfrei'),r=p.pin&&p.tier==='region'&&p.befreit;b.style.display=r&&!PV?'inline-block':'none';b.textContent=f?'Wieder verfluchen':'Region befreien';
+  const b=$('cfrei'),r=p.pin&&(p.tier==='region'||p.id==='whitreach')&&p.befreit,wh=p.id==='whitreach';b.style.display=r&&!PV?'inline-block':'none';b.textContent=f?(wh?'Wieder einfrieren':'Wieder verfluchen'):wh?'Whitreach befreien':'Region befreien';
 }
 $('cheu').onclick=()=>zeit(cur,false);$('cfr').onclick=()=>zeit(cur,true);
 $('cfrei').onclick=async()=>{
   const p=cur.pin,an=!p.frei;if(!confirm(an?'„'+p.name+'“ befreien? Das Land wird grün, und die Texte aller Orte dort ändern sich.':'„'+p.name+'“ wieder verfluchen?'))return;
   if(an)p.frei=true;else delete p.frei;if(!await savePins()){if(an)delete p.frei;else p.frei=true;return;}
   rebuild();const q=places.find(q=>q.id===p.id);if(q)show(q);
-  const n=[...FREI].filter(i=>i!=='co-herzland').length;toast(!an?p.name+' ist wieder verflucht':p.id==='co-herzland'?'Der Fluch ist gebrochen':n===6?'Alle sechs Schwüre sind gebrochen. Er ist verwundbar.':p.name+' ist frei. Noch '+(6-n)+' Schwüre.');
+  if(p.id==='whitreach'){toast(an?'König Halvard schläft. Der ewige Winter ist vorbei.':'Der ewige Winter ist zurück');return;}
+  const n=[...FREI].filter(i=>i.startsWith('co-')&&i!=='co-herzland').length;toast(!an?'Wieder verflucht: '+p.name:p.id==='co-herzland'?'Der Fluch ist gebrochen':n===6?'Alle sechs sind erlöst. Er ist verwundbar.':'Befreit: '+p.name+'. Noch '+(6-n)+(6-n===1?' Region.':' Regionen.'));
 };
 function showSub(p,u){
   const n=u.note&&notes.find(q=>norm(q.id)===norm(u.note));
@@ -833,7 +834,7 @@ function land(x,y){ // [Berge, Bäume]
 const variante=(x,y,n)=>Math.abs(Math.imul(Math.round(x)*73856093^Math.round(y)*19349663,2654435761)>>>8)%n;
 const img=(c,sx,sy,sw,sh,x,y,w,h)=>c.drawImage(ATL,sx,sy,sw,sh,x,y,w,h);
 const DRAW={
-  tree(c,x,y,s){const t=TR[land(x,y)[1]],w=60*s;img(c,(t[0]+variante(x,y,6))*96,1392+t[1]*96,96,96,x-w/2,y+9*s-w*.84,w,w);},
+  tree(c,x,y,s){if(y<1010&&frei('whitreach')&&gebiet(x,y)==='whitreach'){DRAW.tanne(c,x,y+3,s*.62);return;}const t=TR[land(x,y)[1]],w=60*s;img(c,(t[0]+variante(x,y,6))*96,1392+t[1]*96,96,96,x-w/2,y+9*s-w*.84,w,w);},
   mountain(c,x,y,s){const w=132*s*(.86+.05*variante(y,x,7)),h=w*232/288;img(c,variante(x,y,6)*288,ROW[land(x,y)[0]]*232,288,232,x-w/2,y-h*.80,w,h);},
   volcano(c,x,y,s){const b=land(x,y)[0],w=150*s,h=w*232/288;img(c,(b==='eis'?3:b==='fels'||b==='karst'?2:variante(x,y,2))*288,1160,288,232,x-w/2,y-h*.80,w,h);},
   feld(c,x,y,s){const w=96*s;img(c,(3+variante(x,y,3))*96,1584,96,96,x-w/2,y-w*.62,w,w);},
@@ -841,11 +842,11 @@ const DRAW={
 };
 // Bauwerke und Landschaft aus img/bauten.webp: Name:[erstes Bild, Anzahl Varianten]
 const BAT=new Image();BAT.src='img/bauten.webp';BAT.onload=()=>symL.draw();
-const BAU={"dorf":[0,3],"muehle":[3,1],"feuer":[4,1],"hafen":[5,1],"lager":[6,1],"dornen":[7,1],"ruine":[8,1],"schwarztuerme":[9,1],"silbermond":[10,1],"elfstadt":[11,2],"zwoelf":[13,1],"sturmturm":[14,1],"sturm":[15,1],"sternwarte":[16,1],"glashaus":[17,1],"elfhaus":[18,1],"schaedel":[19,1],"tempel":[20,1],"kaefig":[21,1],"zwergentor":[22,1],"zwergenstadt":[23,1],"haemmer":[24,1],"kloster":[25,1],"pilze":[26,2],"quellen":[28,1],"riesenhand":[29,1],"glas":[30,3],"glasflaeche":[33,2],"palme":[35,3],"rippen":[38,1],"schiff":[39,2],"segelstadt":[41,1],"nadel":[42,1],"armee":[43,1],"wunschbaum":[44,1],"langhaus":[45,2],"hohenherd":[47,1],"eisstadt":[48,1],"nimmerruh":[49,1],"eisdom":[50,1],"nagel":[51,1],"mauer":[52,1],"eier":[53,1],"nordlicht":[54,1],"gasthaus":[55,1],"pinguinburg":[56,1],"grabhuegel":[57,1],"stiefel":[58,1],"pfahlbau":[59,1],"gelbhaus":[60,1],"kroete":[61,1],"amboss":[62,1],"speicher":[63,1],"grenzturm":[64,1],"klippe":[65,1],"halle":[66,1],"weinschloss":[67,1],"brueckenburg":[68,1],"acker":[69,5],"wein":[74,2],"duene":[76,4],"lava":[80,4],"eisstachel":[84,4],"bluteis":[88,3],"scholle":[91,5],"huegel":[96,4],"wehe":[100,4],"schilf":[104,3],"hochwind":[107,1],"erntekron":[108,1],"rabenthron":[109,1],"perlhafen":[110,1],"chorheim":[111,1],"schildfels":[112,1],"abendrot":[113,1],"statuen":[114,4],"klippen":[118,1],"haus1":[119,1],"kaserne":[120,1],"esse":[121,1],"sonnenuhr":[122,1],"rast":[123,1],"riss":[124,4],"auge":[128,1],"blumen":[129,3]};
+const BAU={"dorf":[0,3],"muehle":[3,1],"feuer":[4,1],"hafen":[5,1],"lager":[6,1],"dornen":[7,1],"ruine":[8,1],"schwarztuerme":[9,1],"silbermond":[10,1],"elfstadt":[11,2],"zwoelf":[13,1],"sturmturm":[14,1],"sturm":[15,1],"sternwarte":[16,1],"glashaus":[17,1],"elfhaus":[18,1],"schaedel":[19,1],"tempel":[20,1],"kaefig":[21,1],"zwergentor":[22,1],"zwergenstadt":[23,1],"haemmer":[24,1],"kloster":[25,1],"pilze":[26,2],"quellen":[28,1],"riesenhand":[29,1],"glas":[30,3],"glasflaeche":[33,2],"palme":[35,3],"rippen":[38,1],"schiff":[39,2],"segelstadt":[41,1],"nadel":[42,1],"armee":[43,1],"wunschbaum":[44,1],"langhaus":[45,2],"hohenherd":[47,1],"eisstadt":[48,1],"nimmerruh":[49,1],"eisdom":[50,1],"nagel":[51,1],"mauer":[52,1],"eier":[53,1],"nordlicht":[54,1],"gasthaus":[55,1],"pinguinburg":[56,1],"grabhuegel":[57,1],"stiefel":[58,1],"pfahlbau":[59,1],"gelbhaus":[60,1],"kroete":[61,1],"amboss":[62,1],"speicher":[63,1],"grenzturm":[64,1],"klippe":[65,1],"halle":[66,1],"weinschloss":[67,1],"brueckenburg":[68,1],"acker":[69,5],"wein":[74,2],"duene":[76,4],"lava":[80,4],"eisstachel":[84,4],"bluteis":[88,3],"scholle":[91,5],"huegel":[96,4],"wehe":[100,4],"schilf":[104,3],"hochwind":[107,1],"erntekron":[108,1],"rabenthron":[109,1],"perlhafen":[110,1],"chorheim":[111,1],"schildfels":[112,1],"abendrot":[113,1],"statuen":[114,4],"klippen":[118,1],"haus1":[119,1],"kaserne":[120,1],"esse":[121,1],"sonnenuhr":[122,1],"rast":[123,1],"riss":[124,4],"auge":[128,1],"blumen":[129,3],"tanne":[132,5],"schneesturm":[137,4],"hvitstadt":[141,1],"schafe":[142,3]};
 const BATF=new Image();BATF.src='img/bauten-fluch.webp';BATF.onload=()=>symL.draw(); // dieselben Bilder, verflucht
-const NURFLUCH=new Set(['riss','auge']),NURFREI=new Set(['huegel','blumen']);
-const NATUR=new Set(['blumen','palme','acker','wein','duene','lava','eisstachel','scholle','huegel','wehe','schilf']);
-for(const n in BAU)DRAW[n]=(c,x,y,s)=>{let B=BAT;if(x<1750&&!LQ()){if(frei(gebiet(x,y))){if(NURFLUCH.has(n))return;}else{if(NURFREI.has(n))return;B=BATF;}}if(!B.naturalWidth)return;const i=BAU[n][0]+variante(x,y,BAU[n][1]),w=104*s;c.drawImage(B,i%14*128,(i/14|0)*128,128,128,x-w/2,y-w*.86,w,w);};
+const NURFLUCH=new Set(['riss','auge','schneesturm','eisstachel','scholle','wehe','mauer']),NURFREI=new Set(['huegel','blumen','schafe']),TAUT={eisstadt:'hvitstadt'}; // TAUT: sieht nach der Befreiung anders aus
+const NATUR=new Set(['schneesturm','schafe','tanne','blumen','palme','acker','wein','duene','lava','eisstachel','scholle','huegel','wehe','schilf']);
+for(const n in BAU)DRAW[n]=(c,x,y,s)=>{let B=BAT;const gb=LQ()?'':gebiet(x,y);if(gb){if(frei(gb)){if(NURFLUCH.has(n))return;if(TAUT[n]&&TAUT[n]!==n){DRAW[TAUT[n]](c,x,y,s);return;}if(n==='nimmerruh')B=BATF;}else{if(NURFREI.has(n))return;if(x<1750)B=BATF;}}if(!B.naturalWidth)return;const i=BAU[n][0]+variante(x,y,BAU[n][1]),w=104*s;c.drawImage(B,i%14*128,(i/14|0)*128,128,128,x-w/2,y-w*.86,w,w);};
 DRAW.kirsch=(c,x,y,s)=>{const w=60*s;img(c,(12+variante(x,y,6))*96,1392,96,96,x-w/2,y+9*s-w*.84,w,w);};
 // Spieler sehen ein Bauwerk erst, wenn der Ort dazu freigegeben ist
 const zeigen=q=>q.t==='rast'?map.getZoom()>fit+.7*(map.getMaxZoom()-fit)&&(!PV||places.some(p=>p.tier==='inn'&&Math.hypot(p.x-q.x,p.y-q.y)<9)):!PV||NATUR.has(q.t)||!(BAU[q.t]||q.t==='kirsch')||places.some(p=>(p.tier==='place'||p.tier==='detail')&&Math.hypot(p.x-q.x,p.y-q.y)<({mauer:90,glas:50,glasflaeche:50,schiff:50,pilze:50,bluteis:50}[q.t]||20));
