@@ -344,7 +344,7 @@ const norm=s=>String(s).toLowerCase(),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&
 const enc=f=>f.split('/').map(encodeURIComponent).join('/');
 const ZF={continent:.06,region:.35,place:.75,detail:.82};
 let pins=[],notes=[];
-const SAVE=['id','name','tier','x','y','kind','summary','image','note','article','min','max','poly','color','sub','map','seen','ptext','frueher','befreit','frei','stufen','ab','bis'];
+const SAVE=['id','name','tier','x','y','kind','summary','image','note','article','min','max','poly','color','sub','map','seen','ptext','frueher','befreit','frei','stufen','ab','bis','vereint','einig','nur','ebene'];
 async function load(first){
   if(first){await readLayers();LAY=layer(LAY.id)||LAY;drawLay();}
   const j=u=>fetch(u,{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]);
@@ -352,7 +352,7 @@ async function load(first){
   pins=await j('api/pins'+LQ());
   if(!pins.length&&!LQ())pins=await j('data/places.json');
   borders=await j('api/borders'+LQ());
-  syms=(await j('api/symbols'+LQ())).map(a=>({t:a[0],x:a[1],y:a[2],s:a[3]}));
+  syms=(await j('api/symbols'+LQ())).map(a=>({t:a[0],x:a[1],y:a[2],s:a[3],e:a[4]}));
   rebuild();drawBorders();symL.draw();wegL.draw();loadParty();limitView();
 }
 async function readLayers(){
@@ -419,15 +419,17 @@ if(PV){
     if(e.key==='xparty-at'&&layer(partyAt())&&partyAt()!==LAY.id){await switchLayer(layer(partyAt()));toParty();}else loadParty();
   });
 }
+// ---- Menschen vereint: Schalter am Pin „Aldoria“ ----
+let EINIG=false;const einigJetzt=()=>!city()&&!!(pins.find(p=>p.id==='aldoria')||{}).vereint;
 function rebuild(){
   places.forEach(p=>p.m&&map.removeLayer(p.m));
   const byId=new Map(notes.map(n=>[norm(n.id),n])),used=new Set();
   const out=pins.map(pin=>{
     const n=pin.note&&byId.get(norm(pin.note));if(n)used.add(norm(n.id));
-    return{...pin,pin,aliases:n?[n.name,...(n.aliases||[])]:[],summary:pin.summary||(n&&n.summary)||'',
+    return{...pin,...(einigJetzt()&&pin.einig||{}),pin,aliases:n?[n.name,...(n.aliases||[])]:[],summary:(einigJetzt()&&pin.einig&&pin.einig.summary)||pin.summary||(n&&n.summary)||'',
       image:pin.image||(n&&n.image)||'',file:n?n.file:(pin.article?'data/articles/'+pin.id+'.md':'')};
-  }).filter(p=>!LAY.stadt||STADT.dabei(p.pin,STF())).filter(p=>!PV||p.pin.seen).map(p=>PV?{id:p.id,name:p.name,tier:p.tier,x:p.x,y:p.y,min:p.min,max:p.max,image:p.image,map:p.map,frei:p.frei,summary:p.ptext||''}:p);
-  const have=new Set(out.map(p=>norm(p.name)));
+  }).filter(p=>!p.pin.nur||(p.pin.nur==='einig')===einigJetzt()).filter(p=>!LAY.stadt||STADT.dabei(p.pin,STF())).filter(p=>!PV||p.pin.seen).map(p=>PV?{id:p.id,name:p.name,tier:p.tier,x:p.x,y:p.y,min:p.min,max:p.max,image:p.image,map:p.map,frei:p.frei,summary:p.ptext||''}:p);
+  const have=new Set(out.map(p=>norm(p.name)));if(!city()){const v=!!(pins.find(p=>p.id==='aldoria')||{}).vereint;if(v!==EINIG){EINIG=v;NET=null;setTimeout(()=>{drawBorders();symL.draw();wegL.draw();});}}
   all=out.concat(notes.filter(n=>!used.has(norm(n.id))&&!(n.tier&&have.has(norm(n.name)))));
   places=all.filter(p=>p.x!=null&&p.y!=null&&p.tier&&(p.pin||PV||LAY.id==='oberwelt'));
   places.forEach(p=>{
@@ -494,10 +496,13 @@ $('ssav').onclick=async()=>{const z=PLAENE.get(LAY.id),l={...LAY,stufe:STF()},ls
 function zeit(p,alt){
   const f=p.x&&frei(gebiet(p.x,p.y));$('czeit').style.display=p.frueher&&!PV?'flex':'none';$('cheu').classList.toggle('on',!alt);$('cfr').classList.toggle('on',alt);
   $('cs').textContent=(alt?p.frueher:f&&p.befreit)||stufenText(p)||p.summary||'';
-  const b=$('cfrei'),r=p.pin&&(p.tier==='region'||p.id==='whitreach')&&p.befreit,wh=p.id==='whitreach';b.style.display=r&&!PV?'inline-block':'none';b.textContent=f?(wh?'Wieder einfrieren':'Wieder verfluchen'):wh?'Whitreach befreien':'Region befreien';
+  const b=$('cfrei'),al=p.id==='aldoria',r=p.pin&&(al||(p.tier==='region'||p.id==='whitreach')&&p.befreit),wh=p.id==='whitreach';b.style.display=r&&!PV?'inline-block':'none';b.textContent=al?(p.pin&&p.pin.vereint?'Menschen wieder trennen':'Menschen vereinen'):f?(wh?'Wieder einfrieren':'Wieder verfluchen'):wh?'Whitreach befreien':'Region befreien';
 }
 $('cheu').onclick=()=>zeit(cur,false);$('cfr').onclick=()=>zeit(cur,true);
 $('cfrei').onclick=async()=>{
+  if(cur.pin.id==='aldoria'){const p=cur.pin,an=!p.vereint;if(!confirm(an?'Valdoria und Liones zu einem Königreich vereinen? Die Grenze in der Mitte verschwindet, die Seeinsel wird Hauptstadt, und die Brücken stehen wieder.':'Die Menschen wieder in zwei Reiche trennen?'))return;
+    if(an)p.vereint=true;else delete p.vereint;if(!await savePins()){if(an)delete p.vereint;else p.vereint=true;return;}
+    rebuild();const q=places.find(q=>q.id==='aldoria');if(q)show(q);toast(an?'Die Menschen sind wieder ein Volk.':'Zwei Reiche, eine Grenze.');return;}
   const p=cur.pin,an=!p.frei;if(!confirm(an?'„'+p.name+'“ befreien? Das Land wird grün, und die Texte aller Orte dort ändern sich.':'„'+p.name+'“ wieder verfluchen?'))return;
   if(an)p.frei=true;else delete p.frei;if(!await savePins()){if(an)delete p.frei;else p.frei=true;return;}
   rebuild();const q=places.find(q=>q.id===p.id);if(q)show(q);
@@ -684,8 +689,8 @@ function netz(){
   const link=(a,b,t)=>{const d=Math.hypot(n[a][0]-n[b][0],n[a][1]-n[b][1]);e[a].push([b,d,t]);e[b].push([a,d,t]);};
   const near=(x,y,r,f)=>{let o=[];const s=Math.ceil(r/16);for(let i=-s;i<=s;i++)for(let j=-s;j<=s;j++)for(const q of grid.get(((x>>4)+i)+','+((y>>4)+j))||[]){const d=Math.hypot(n[q][0]-x,n[q][1]-y);if(d<=r&&f(q))o.push([d,q]);}return o.sort((a,b)=>a[0]-b[0]);};
   const ends=[];
-  wege.wege.forEach(([,p],w)=>{let last=-1;p.forEach((q,i)=>{const v=p[i-1],m=v?Math.max(1,Math.ceil(Math.hypot(q[0]-v[0],q[1]-v[1])/4)):1;for(let t=v?1:0;t<=(v?m:0);t++){const x=v?v[0]+(q[0]-v[0])*t/m:q[0],y=v?v[1]+(q[1]-v[1])*t/m:q[1],c=add(x,y,w);if(last>=0)link(last,c,'weg');else ends.push(c);last=c;}});ends.push(last);});
-  const [ax,ay,bx,by]=wege.ruine,mx=(ax+bx)/2,my=(ay+by)/2,ok=(a,b)=>Math.hypot(n[a][0]-mx,n[a][1]-my)>26||Math.hypot(n[b][0]-mx,n[b][1]-my)>26; // die Brücke ist zerstört
+  alleWege().forEach(([,p],w)=>{let last=-1;p.forEach((q,i)=>{const v=p[i-1],m=v?Math.max(1,Math.ceil(Math.hypot(q[0]-v[0],q[1]-v[1])/4)):1;for(let t=v?1:0;t<=(v?m:0);t++){const x=v?v[0]+(q[0]-v[0])*t/m:q[0],y=v?v[1]+(q[1]-v[1])*t/m:q[1],c=add(x,y,w);if(last>=0)link(last,c,'weg');else ends.push(c);last=c;}});ends.push(last);});
+  const [ax,ay,bx,by]=wege.ruine,mx=(ax+bx)/2,my=(ay+by)/2,ok=(a,b)=>EINIG||Math.hypot(n[a][0]-mx,n[a][1]-my)>26||Math.hypot(n[b][0]-mx,n[b][1]-my)>26; // die Brücke ist zerstört
   const N=n.length;
   for(let i=0;i<N;i++){const s=new Set();for(const [,q] of near(n[i][0],n[i][1],3,q=>own[q]!==own[i])){if(!s.has(own[q])&&ok(i,q)){s.add(own[q]);link(i,q,'weg');}}}
   ends.forEach(i=>{const s=new Set();for(const [,q] of near(n[i][0],n[i][1],15,q=>own[q]!==own[i])){if(!s.has(own[q])&&ok(i,q)){s.add(own[q]);link(i,q,'weg');}}});
@@ -797,7 +802,8 @@ let eb=null;
 function drawBorders(){
   bl.clearLayers();
   borders.forEach(b=>{
-    b.l=L.polyline(b.pts.map(q=>P(q[0],q[1])),{...bstyle,weight:BW[b.tier]||2.5});
+    b.l=null;const pts=EINIG&&b.einig!=null?b.pts.slice(0,b.einig):b.pts;if(pts.length<2)return;
+    b.l=L.polyline(pts.map(q=>P(q[0],q[1])),{...bstyle,weight:BW[b.tier]||2.5});
     if(!PV)b.l.bindTooltip(bname(b),{sticky:true}).on('click',()=>{if(!anyMode())openBorder(b);});
   });
   refresh();
@@ -895,11 +901,11 @@ const Paint=L.Layer.extend({
 // Das Einblenden sitzt auf der Ebene, nicht auf der Zeichenfläche: Deren transition gehört der Zoom-Animation
 const syp=map.createPane('symbole');syp.style.cssText+=';z-index:390;pointer-events:none;transition:opacity .35s';
 const symL=new Paint('symbole',(c,k,x0,y0,x1,y1)=>{
-  if(ATL.complete&&ATL.naturalWidth)syms.filter(q=>q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1&&DRAW[q.t]&&zeigen(q)).sort((a,b)=>a.y-b.y).forEach(q=>DRAW[q.t](c,q.x,q.y,q.s));
+  if(ATL.complete&&ATL.naturalWidth)syms.filter(q=>q.x>x0&&q.x<x1&&q.y>y0&&q.y<y1&&DRAW[q.t]&&(!q.e||(q.e===1)===EINIG)&&zeigen(q)).sort((a,b)=>a.y-b.y).forEach(q=>DRAW[q.t](c,q.x,q.y,q.s));
 }).addTo(map);
 // ---- Wege: liegen unter Symbolen und Grenzen. Die Spieler sehen nur die großen Straßen ----
 const wp=map.createPane('wege');wp.style.zIndex=350;wp.style.opacity=.86;wp.style.pointerEvents='none';wp.style.transition='opacity .35s';
-let wege=null;
+let wege=null;const alleWege=()=>EINIG&&wege.einig?wege.wege.concat(wege.einig.wege):wege.wege;
 // Körnung: Boden und Gras scheinen an vielen Stellen durch, dadurch wirken die Wege ausgetreten statt glatt
 const KORN=(()=>{const n=256,e=document.createElement('canvas');e.width=e.height=n;const x=e.getContext('2d'),d=x.createImageData(n,n),v=new Float32Array(n*n);let z=7;const rnd=()=>(z=Math.imul(z,1103515245)+12345&2147483647)/2147483647;
   [[4,.42],[11,.33],[32,.25]].forEach(([g,a])=>{const w=[...Array(Math.ceil(n/g)**2)].map(rnd),m=Math.ceil(n/g),f=t=>t*t*(3-2*t);
@@ -910,7 +916,7 @@ const wegL=new Paint('wege',(c,k,x0,y0,x1,y1)=>{
   if(!wege||city())return;
   const g=(a,b,d)=>{const q=c.createLinearGradient(0,1900,0,2460);q.addColorStop(0,a);q.addColorStop(.2,b);q.addColorStop(.72,b);q.addColorStop(1,d);return[q,a,a==='#c2ab76'?'#77746b':a.endsWith('.42)')?'rgba(6,8,8,.6)':'rgba(160,156,146,.35)'];}; // [Aldoria: Verlauf nach Süden, Shanora und freies Cortesa: grün, verfluchtes Cortesa: grau]
   const rand=g('rgba(38,42,16,.42)','rgba(104,66,20,.34)','rgba(20,8,4,.5)'),weg=g('#c2ab76','#a77a38','#a88263'),hell=g('rgba(232,216,170,.55)','rgba(206,164,92,.45)','rgba(208,172,142,.45)');
-  const G=wege.wege.filter(w=>w[0]==='g'),D=PV?[]:wege.wege.filter(w=>w[0]!=='g'),px=n=>n/k;
+  const G=alleWege().filter(w=>w[0]==='g'),D=PV?[]:alleWege().filter(w=>w[0]!=='g'),px=n=>n/k;
   c.lineCap='round';c.lineJoin='round';
   const all=(l,s,w)=>{c.lineWidth=w;l.forEach(q=>{const z=q[1][q[1].length>>1];c.strokeStyle=s[z[0]<1750&&!frei(gebiet(z[0],z[1]))?2:z[0]<3800?1:0];trace(c,q[1]);c.stroke();});};
   if((map.getZoom()-fit)/(map.getMaxZoom()-fit)>.5){all(D,rand,Math.max(3,px(1.6)));c.setLineDash([7,2.6]);all(D,weg,Math.max(1.5,px(.9)));c.setLineDash([]);}
@@ -923,6 +929,9 @@ const wegL=new Paint('wege',(c,k,x0,y0,x1,y1)=>{
     c.fillStyle='#6b4526';c.strokeStyle='#2a1a0e';c.lineWidth=.5;c.beginPath();c.moveTo(x-4.4,y-.4);c.quadraticCurveTo(x,y+4.2,x+4.4,y-.4);c.closePath();c.fill();c.stroke();
     c.fillStyle='#f3e6c3';c.beginPath();c.moveTo(x-.3,y-7.4);c.quadraticCurveTo(x+4.4,y-4,x+3.2,y-1.4);c.lineTo(x-.3,y-1.4);c.closePath();c.fill();c.stroke();});
   // zerstörte Brücke: zwei Stümpfe, dazwischen Trümmer
+  if(EINIG&&wege.einig){wege.einig.bruecken.forEach(([ax,ay,bx,by])=>{const l=Math.hypot(bx-ax,by-ay),w=l+7;c.save();c.translate((ax+bx)/2,(ay+by)/2);c.rotate(Math.atan2(by-ay,bx-ax));
+    c.fillStyle='rgba(8,18,26,.45)';c.fillRect(-w/2+1,-2,w,7);for(let i=-Math.floor(l/16);i<=l/16;i++){c.fillStyle='#8c806b';c.fillRect(i*8-1.4,-4.6,2.8,9.2);}
+    c.fillStyle='#cbbd9d';c.strokeStyle='#33281b';c.lineWidth=.9;c.fillRect(-w/2,-3.3,w,6.6);c.strokeRect(-w/2,-3.3,w,6.6);c.lineWidth=.35;c.beginPath();for(let x=-w/2+2;x<w/2;x+=2){c.moveTo(x,-3.3);c.lineTo(x,3.3);}c.stroke();c.restore();});return;}
   const [ax,ay,bx,by]=wege.ruine,t=Math.atan2(by-ay,bx-ax);c.save();c.translate((ax+bx)/2,(ay+by)/2);c.rotate(t);
   [-1,1].forEach(s=>{c.save();c.scale(s,1);c.fillStyle='rgba(8,18,26,.5)';c.fillRect(1.6,-2.4,8,6.6);c.beginPath();c.moveTo(10.5,-3.6);c.lineTo(3.2,-3.6);c.lineTo(1.5,-1.9);c.lineTo(3,-.7);c.lineTo(.9,.7);c.lineTo(2.7,1.9);c.lineTo(2,3.6);c.lineTo(10.5,3.6);c.closePath();c.fillStyle='#a5977d';c.fill();c.strokeStyle='#33281b';c.lineWidth=.8;c.stroke();c.lineWidth=.35;[5,7,9].forEach(i=>{c.beginPath();c.moveTo(i,-3.6);c.lineTo(i,3.6);c.stroke();});c.restore();});
   c.fillStyle='#8c806b';[[-.4,5.2,1.3],[.9,7.3,1],[-1.1,-5.4,1.1]].forEach(q=>{c.beginPath();c.arc(q[0],q[1],q[2],0,7);c.fill();});c.restore();
@@ -932,7 +941,7 @@ $('tg').onclick=()=>{const o=$('tools').classList.toggle('open');$('tg').setAttr
 const SPACING={tree:30,mountain:56};
 function stamp(x,y){const o={t:stool,x:Math.round(x),y:Math.round(y),s:+(.85+Math.random()*.3).toFixed(2)};syms.push(o);strokes[strokes.length-1].push(o);}
 function erase(x,y){const r=26*2**(NZ-map.getZoom());syms=syms.filter(q=>Math.hypot(q.x-x,q.y-y)>r);}
-const saveSyms=()=>saveJ('api/symbols'+LQ(),syms.map(q=>[q.t,q.x,q.y,q.s]));
+const saveSyms=()=>saveJ('api/symbols'+LQ(),syms.map(q=>q.e?[q.t,q.x,q.y,q.s,q.e]:[q.t,q.x,q.y,q.s]));
 $('by').onclick=()=>{endMeasure();stopMode();smode=true;$('sp').style.display='block';map.dragging.disable();document.body.classList.add('placing');};
 $('sdone').onclick=stopMode;
 document.querySelectorAll('.sy').forEach(b=>b.onclick=()=>{stool=b.dataset.t;document.querySelectorAll('.sy').forEach(x=>x.classList.toggle('on',x===b));});
