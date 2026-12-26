@@ -1,10 +1,10 @@
 // Ersetzt server.py: beantwortet die Anfragen der Karte aus dem lokalen Speicher bzw. von GitHub.
 importScripts('db.js');
-const VERSION = 'v14';
-const SHELL = ['./', 'index.html', 'karte.html', 'db.js', 'sync.js', 'bridge.js', 'manifest.webmanifest', 'icons/192.png', 'icons/512.png',
+const VERSION = 'v15';
+const SHELL = ['./', 'index.html', 'karte.html', 'db.js', 'sync.js', 'bridge.js', 'stadt.js', 'stadtbau.js', 'manifest.webmanifest', 'icons/192.png', 'icons/512.png',
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/marked.min.js', 'lib/fonts.css'];
 const TYPES = { json: 'application/json', md: 'text/plain; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' };
-const LISTS = { 'api/pins': 'places', 'api/borders': 'borders', 'api/symbols': 'symbols', 'api/layers': 'layers' };
+const LISTS = { 'api/pins': 'places', 'api/borders': 'borders', 'api/symbols': 'symbols', 'api/layers': 'layers', 'api/stadt': 'stadt' };
 const TIERS = { kontinent: 'continent', continent: 'continent', gebiet: 'region', region: 'region', reich: 'region', ort: 'place', place: 'place', stadt: 'place', detail: 'detail' };
 
 self.addEventListener('install', e => e.waitUntil(caches.open('app-' + VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));

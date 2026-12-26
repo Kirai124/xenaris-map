@@ -234,7 +234,7 @@ summary{cursor:pointer;padding:8px 2px;font:600 16px var(--body);color:#5c1114}
 <dialog id="fm"><h3 id="fh"></h3>
 <label for="fn">Name</label><input id="fn" autocomplete="off">
 <label for="ft">Art</label><select id="ft"><option value="continent">Kontinent</option><option value="region">Gebiet</option><option value="place">Ort</option><option value="detail">Detail (kleiner Ort)</option><option value="inn">Gasthaus am Weg</option></select>
-<div id="fmw"><label for="fmo">Hat eigene Karte</label><select id="fmo"><option value="">Nein</option><option value="1">Ja</option></select>
+<div id="fmw"><label for="fmo">Hat eigene Karte</label><select id="fmo"><option value="">Nein</option><option value="1">Ja, eigenes Bild</option><option value="2">Ja, selbst bauen</option></select>
 <div id="fmx"><label for="fmi">Kartenbild (PNG, JPG oder WebP, z. B. aus Wonderdraft)</label><input id="fmi" type="file" accept="image/*"><small id="fmn"></small></div></div>
 <label for="fk">Untertitel (z. B. „Stadt · Schwebende Insel“)</label><input id="fk">
 <label for="fs">Zusammenfassung (leer = erster Absatz des Artikels)</label><textarea id="fs" rows="3"></textarea>
@@ -248,7 +248,7 @@ summary{cursor:pointer;padding:8px 2px;font:600 16px var(--body);color:#5c1114}
 <div id="find"><input id="sb" type="search" placeholder="Artikel suchen …" autocomplete="off" aria-label="Artikel suchen"><div id="sr"></div></div>
 <div id="hint">Shift + Klick kopiert Koordinaten</div>
 <script src="lib/leaflet.js"></script>
-<script src="lib/marked.min.js"></script>
+<script src="lib/marked.min.js"></script><script src="stadt.js"></script>
 <script>
 let W=5760,H=3240,bounds,fit,tileL=null,LAY={id:'oberwelt',tiles:'tiles',w:5760,h:3240},LAYERS=[LAY];const NZ=5;
 // Sichtbarkeit pro Ebene: Zoom relativ zur Gesamtansicht (0 = ganze Karte)
@@ -309,8 +309,8 @@ function setMapLayer(l){
   LAY=l;W=l.w;H=l.h;bounds=L.latLngBounds(P(0,H),P(W,0));
   if(!map._loaded)map.setView(bounds.getCenter(),0);
   if(tileL)map.removeLayer(tileL);
-  tileL=(l.img?L.imageOverlay(enc(l.img),bounds,{pane:'tilePane'}):new TL()).addTo(map);
-  document.body.classList.toggle('city',!!l.parent);
+  tileL=(l.stadt?stadtEbene(l,bounds):l.img?L.imageOverlay(enc(l.img),bounds,{pane:'tilePane'}):new TL()).addTo(map);
+  document.body.classList.toggle('city',!!l.parent);document.body.classList.toggle('stadt',!!l.stadt);
   const sz=map.getSize();fit=NZ+Math.log2(Math.min(sz.x/W,sz.y/H));
   map.setMaxBounds(null);map.setMinZoom(fit);map.setMaxZoom(NZ+1);
   map.setView(bounds.getCenter(),fit,{animate:false});map.setMaxBounds(bounds.pad(.05));
@@ -375,7 +375,7 @@ function drawLay(){
 }
 async function switchLayer(l,pin){
   if(!PV)views[LAY.id]=[map.getCenter(),map.getZoom()];
-  endMeasure();stopMode();$('card').classList.remove('on');$('drawer').classList.remove('on');
+  endMeasure();stopMode();if(window.stadtZu)stadtZu();$('card').classList.remove('on');$('drawer').classList.remove('on');
   const v=!l.parent&&views[l.id];
   setMapLayer(l);drawLay();if(v)map.setView(v[0],v[1],{animate:false});if(!PV)sessionStorage.xlay=l.id;
   await load(false);
@@ -589,7 +589,7 @@ function openForm(){
   if(!fm.open)fm.showModal();
 }
 const cityOf=pin=>LAYERS.find(l=>l.parent&&l.parent.pin===pin.id&&l.parent.layer===LAY.id);
-function mapRow(){const t=['place','detail'].includes($('ft').value);$('fmw').style.display=t?'block':'none';$('fmx').style.display=t&&$('fmo').value?'block':'none';$('fptw').style.display=$('fse').checked?'block':'none';}
+function mapRow(){const t=['place','detail'].includes($('ft').value);$('fmw').style.display=t?'block':'none';$('fmx').style.display=t&&$('fmo').value==='1'?'block':'none';$('fptw').style.display=$('fse').checked?'block':'none';}
 $('ft').addEventListener('change',mapRow);$('fmo').onchange=mapRow;$('fse').onchange=mapRow;
 // Kartenbild hochladen. Riesige Bilder werden vorher verkleinert, damit der Abgleich mit GitHub klappt.
 async function upMap(f,name){
@@ -613,7 +613,7 @@ async function savePins(){
 $('fsave').onclick=async()=>{
   const name=$('fn').value.trim();if(!name){toast('Bitte einen Namen eingeben');return;}
   let note=$('fa').value.trim();
-  if(note){const n=notes.find(q=>norm(q.id)===norm(note))||notes.find(q=>norm(q.name)===norm(note));
+  if(note&&!(ed.pin&&ed.pin.note===note)){const n=notes.find(q=>norm(q.id)===norm(note))||notes.find(q=>norm(q.name)===norm(note));
     if(!n){toast('Artikel nicht im Vault gefunden');return;}note=n.id;}
   const subs=[];
   for(const r of $('fsub').children){
@@ -622,17 +622,18 @@ $('fsave').onclick=async()=>{
     if(f2){try{const rr=await fetch('api/upload?name='+encodeURIComponent(f2.name),{method:'POST',body:f2});if(!rr.ok)throw 0;im=(await rr.json()).path;}
       catch(e){toast('Bild von „'+un+'“ nicht gespeichert');return;}}
     let sn=r.querySelector('.sa').value.trim();
-    if(sn){const n=notes.find(q=>norm(q.id)===norm(sn))||notes.find(q=>norm(q.name)===norm(sn));
+    if(sn&&!(ed.pin&&(ed.pin.sub||[]).some(q=>q.note===sn))){const n=notes.find(q=>norm(q.id)===norm(sn))||notes.find(q=>norm(q.name)===norm(sn));
       if(!n){toast('Artikel von „'+un+'“ nicht im Vault gefunden');return;}sn=n.id;}
     subs.push({name:un,summary:r.querySelector('.ss').value.trim(),note:sn,image:im});
   }
   const isNew=!ed.pin,pin=ed.pin||{id:slug(name)+'-'+Date.now().toString(36)};
   let mapId='';
   if($('fmo').value&&['place','detail'].includes($('ft').value)){
-    let l=cityOf(pin);const mf=$('fmi').files[0];
-    if(!l&&!mf){toast('Bitte ein Kartenbild auswählen oder „Hat eigene Karte“ auf Nein stellen');return;}
-    if(mf||(l&&l.name!==name)){
-      let up={};if(mf){toast('Kartenbild wird gespeichert …');try{up=await upMap(mf,name);}catch(e){toast('Das Kartenbild konnte nicht gespeichert werden');return;}}
+    let l=cityOf(pin);const bau=$('fmo').value==='2',mf=bau?null:$('fmi').files[0];
+    if(bau&&l&&l.img&&!confirm('Diese Karte hat schon ein Bild. Durch eine selbst gebaute Stadt ersetzen? Die Pins bleiben.'))return;
+    if(!bau&&!mf&&(!l||l.stadt)){toast('Bitte ein Kartenbild auswählen oder „Hat eigene Karte“ auf Nein stellen');return;}
+    if(mf||(l&&l.name!==name)||(bau&&!(l&&l.stadt))){
+      let up=bau&&!(l&&l.stadt)?{stadt:1,w:3200,h:2400,img:undefined}:{};if(mf){toast('Kartenbild wird gespeichert …');try{up={...await upMap(mf,name),stadt:undefined};}catch(e){toast('Das Kartenbild konnte nicht gespeichert werden');return;}}
       const nl={...(l||{id:'karte-'+slug(pin.id),parent:{layer:LAY.id,pin:pin.id}}),...up,name},ls=l?LAYERS.map(q=>q===l?nl:q):[...LAYERS,nl];
       if(!await saveJ('api/layers',ls))return;
       LAYERS=ls;l=nl;
@@ -947,6 +948,6 @@ map.on('click',e=>{
 function toast(s){const t=$('toast');t.textContent=s;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2500);}
 initLayers();
 </script>
-<script src="db.js"></script><script src="sync.js"></script><script src="bridge.js"></script>
+<script src="stadtbau.js"></script><script src="db.js"></script><script src="sync.js"></script><script src="bridge.js"></script>
 </body>
 </html>
