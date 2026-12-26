@@ -177,10 +177,11 @@ body.city .lb.place{font-size:15px;padding-left:11px}
 body.city .lb.detail{font-size:13px}
 body.city .lb.region{font-size:19px;opacity:.8}
 #sst{display:none;position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:1000;background:var(--parch);color:var(--ink);border-top:3px solid #5c1114;box-shadow:0 3px 14px rgba(0,0,0,.4);padding:6px 10px;font:16px var(--body);align-items:center;gap:8px;white-space:nowrap}
+#ebn{display:none;position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:900;flex-direction:column;gap:3px;background:var(--parch);border-top:3px solid #5c1114;box-shadow:0 3px 14px rgba(0,0,0,.4);padding:7px;max-width:210px}body.ebenen:not(.pv) #ebn{display:flex}#ebn b{font:700 15px var(--head,Cinzel),serif;color:#5c1114;padding:0 4px 3px}#ebn button{margin:0;padding:6px 10px;font:16px var(--body);text-align:left;background:transparent;color:var(--ink);border:1px solid transparent}#ebn button.on{background:#5c1114;color:#f2e3b8}#ebn button:hover:not(.on),#ebn button:focus-visible{border-color:#a98a4e}body.baut #ebn{top:62px;transform:none;left:auto;right:14px}
 #sst select{font:inherit;margin:0;width:auto;padding:3px 6px}#sst button{margin:0;padding:4px 10px;font-size:15px}body.stufen:not(.pv):not(.baut) #sst{display:flex}
 #mst{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:900;pointer-events:none;color:#fbf4de;font:15px var(--body);text-align:center;text-shadow:0 1px 3px #000,0 0 6px #000}#mst i{display:block;height:7px;border:2px solid #fbf4de;border-top:0;box-shadow:0 1px 3px rgba(0,0,0,.6);margin-top:1px}
 body.city #mw,body.city #ml{display:none}
-@media(max-width:700px){#sst{top:62px;left:58px;right:10px;transform:none;justify-content:space-between}#sst span{display:none}body.messen #mst{display:none}body.city .lb.region{font-size:15px}}
+@media(max-width:700px){#ebn{left:8px;right:76px;top:auto;bottom:34px;transform:none;max-width:none;flex-direction:row;overflow-x:auto;padding:5px}#ebn b{display:none}#ebn button{white-space:nowrap;flex:none}body.messen #ebn,body.baut #ebn{display:none!important}body.ebenen:not(.pv) #mst{display:none}#sst{top:62px;left:58px;right:10px;transform:none;justify-content:space-between}#sst span{display:none}body.messen #mst{display:none}body.city .lb.region{font-size:15px}}
 label.ck{display:flex!important;gap:8px;align-items:center;opacity:1!important;font-size:17px!important}
 label.ck input{width:auto}
 #fmx,#fptw{padding-left:12px;border-left:3px solid #cdb27c}
@@ -250,7 +251,7 @@ summary{cursor:pointer;padding:8px 2px;font:600 16px var(--body);color:#5c1114}
 <div style="margin-top:10px"><span id="fp"></span> <button type="button" class="sec" id="fpos">Position neu wählen</button></div>
 <div class="row"><button type="button" id="fsave">Speichern</button><button type="button" class="sec" id="fcan">Abbrechen</button><button type="button" id="fdel">Löschen</button></div></dialog>
 <div id="find"><input id="sb" type="search" placeholder="Artikel suchen …" autocomplete="off" aria-label="Artikel suchen"><div id="sr"></div></div>
-<div id="sst"><span>Zustand</span><select id="ssel" aria-label="Zustand der Stadt"></select><button type="button" id="ssav">Übernehmen</button></div><div id="mst"><span></span><i></i></div>
+<div id="ebn"></div><div id="sst"><span id="sstn">Zustand</span><select id="ssel" aria-label="Zustand der Stadt"></select><button type="button" id="ssav">Übernehmen</button></div><div id="mst"><span></span><i></i></div>
 <div id="hint">Shift + Klick kopiert Koordinaten</div>
 <script src="lib/leaflet.js"></script>
 <script src="lib/marked.min.js"></script><script src="stadt.js"></script>
@@ -382,7 +383,7 @@ async function switchLayer(l,pin){
   if(!PV)views[LAY.id]=[map.getCenter(),map.getZoom()];
   endMeasure();stopMode();if(window.stadtZu)stadtZu();$('card').classList.remove('on');$('drawer').classList.remove('on');
   const v=!l.parent&&views[l.id];
-  document.body.classList.remove('stufen');setMapLayer(l);drawLay();massstab();if(v)map.setView(v[0],v[1],{animate:false});if(!PV)sessionStorage.xlay=l.id;
+  document.body.classList.remove('stufen','ebenen');setMapLayer(l);drawLay();massstab();if(v)map.setView(v[0],v[1],{animate:false});if(!PV)sessionStorage.xlay=l.id;
   await load(false);
   if(LAY.id!==l.id)return;
   if(v){const q=pin&&places.find(x=>x.id===pin);if(q)show(q);return;}
@@ -413,7 +414,7 @@ async function playerShow(d){
   const p=places.find(q=>q.id===d.id);if(p){show(p);map.flyTo(P(p.x,p.y),zoomFor(p));}
 }
 if(PV){
-  bc.onmessage=async e=>{const d=e.data||{};if(d.t==='show')playerShow(d);if(d.t==='reload'){await readLayers();if(d.layer===LAY.id){const n=layer(LAY.id),s=n&&n.stadt&&(n.stufe||0)!==(LAY.stufe||0);if(n)LAY=n;load(false);if(s)stadtMalen(n,false);}}if(d.t==='stadt'){PLAENE.delete(d.layer);if(d.layer===LAY.id)setMapLayer(LAY),rebuild();}};
+  bc.onmessage=async e=>{const d=e.data||{};if(d.t==='show')playerShow(d);if(d.t==='reload'){await readLayers();if(d.layer===LAY.id){const n=layer(LAY.id),s=n&&n.stadt&&((n.stufe||0)!==(LAY.stufe||0)||(n.ebene||0)!==(LAY.ebene||0));if(n)LAY=n;load(false);if(s)stadtMalen(n,false);}}if(d.t==='stadt'){PLAENE.delete(d.layer);if(d.layer===LAY.id)setMapLayer(LAY),rebuild();}};
   addEventListener('storage',async e=>{
     if(!/^xparty/.test(e.key||''))return;
     if(e.key==='xparty-at'&&layer(partyAt())&&partyAt()!==LAY.id){await switchLayer(layer(partyAt()));toParty();}else loadParty();
@@ -428,7 +429,7 @@ function rebuild(){
     const n=pin.note&&byId.get(norm(pin.note));if(n)used.add(norm(n.id));
     return{...pin,...(einigJetzt()&&pin.einig||{}),pin,aliases:n?[n.name,...(n.aliases||[])]:[],summary:(einigJetzt()&&pin.einig&&pin.einig.summary)||pin.summary||(n&&n.summary)||'',
       image:pin.image||(n&&n.image)||'',file:n?n.file:(pin.article?'data/articles/'+pin.id+'.md':'')};
-  }).filter(p=>!p.pin.nur||(p.pin.nur==='einig')===einigJetzt()).filter(p=>!LAY.stadt||STADT.dabei(p.pin,STF())).filter(p=>!PV||p.pin.seen).map(p=>PV?{id:p.id,name:p.name,tier:p.tier,x:p.x,y:p.y,min:p.min,max:p.max,image:p.image,map:p.map,frei:p.frei,summary:p.ptext||''}:p);
+  }).filter(p=>!p.pin.nur||(p.pin.nur==='einig')===einigJetzt()).filter(p=>!LAY.stadt||(p.pin.ebene||0)===ebeneVon(LAY)&&STADT.dabei(p.pin,STF())).filter(p=>!PV||p.pin.seen).map(p=>PV?{id:p.id,name:p.name,tier:p.tier,x:p.x,y:p.y,min:p.min,max:p.max,image:p.image,map:p.map,frei:p.frei,summary:p.ptext||''}:p);
   const have=new Set(out.map(p=>norm(p.name)));if(!city()){const v=!!(pins.find(p=>p.id==='aldoria')||{}).vereint;if(v!==EINIG){EINIG=v;NET=null;setTimeout(()=>{drawBorders();symL.draw();wegL.draw();});}}
   all=out.concat(notes.filter(n=>!used.has(norm(n.id))&&!(n.tier&&have.has(norm(n.name)))));
   places=all.filter(p=>p.x!=null&&p.y!=null&&p.tier&&(p.pin||PV||LAY.id==='oberwelt'));
@@ -487,11 +488,20 @@ function show(p){
 }
 // Städte mit mehreren Zuständen (Libertas): der Text des letzten erreichten Zustands gilt
 const STF=()=>LAY.stadt?stufeVon(LAY):0,stufenText=p=>{const t=p.stufen;if(!t||!LAY.stadt)return'';for(let i=STF();i>0;i--)if(t[i])return t[i];return'';};
-window.stadtBereit=l=>{ // Plan ist geladen: Auswahl füllen
-  if(l.id!==LAY.id)return;const z=PLAENE.get(l.id),S=z.plan.stufen;document.body.classList.toggle('stufen',!!(S&&S.length>1));if(!S)return;
-  $('ssel').innerHTML=S.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');$('ssel').value=STF();$('ssav').style.display=STF()===(l.stufe||0)?'none':'';};
-$('ssel').onchange=()=>{const z=PLAENE.get(LAY.id);z.st=+$('ssel').value;if(z.st===(LAY.stufe||0))z.st=null;stadtMalen(LAY,false);const c=cur&&cur.id;rebuild();const p=$('card').classList.contains('on')&&places.find(q=>q.id===c);if(p)show(p);};
-$('ssav').onclick=async()=>{const z=PLAENE.get(LAY.id),l={...LAY,stufe:STF()},ls=LAYERS.map(q=>q.id===l.id?l:q);if(!await saveJ('api/layers',ls))return;LAYERS=ls;LAY=l;z.st=null;$('ssav').style.display='none';bc.postMessage({t:'reload',layer:l.id});toast(l.name+': '+z.plan.stufen[l.stufe]+'. Gilt jetzt auch für die Spieler.');};
+window.stadtBereit=l=>{ // Plan ist geladen: Zustände und Ebenen anzeigen
+  if(l.id!==LAY.id)return;const z=PLAENE.get(l.id),S=z.plan.stufen||[],E=z.alle,e=ebeneVon(l),k=document.body.classList;
+  const neu=STF()!==(l.stufe||0)||e!==(l.ebene||0);k.toggle('stufen',S.length>1||(E.length>1&&neu));k.toggle('ebenen',E.length>1);
+  $('ssel').style.display=S.length>1?'':'none';$('sstn').textContent=S.length>1?'Zustand':'Ebene „'+(z.plan.ebene||'')+'“';
+  $('ssel').innerHTML=S.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');$('ssel').value=STF();$('ssav').style.display=neu?'':'none';$('ssav').title='Auch für die Spieler übernehmen';
+  $('ebn').innerHTML='<b>Ebenen</b>'+E.map((q,i)=>`<button type="button" data-e="${i}"${i===e?' class="on" aria-current="true"':''}>${esc(q.ebene||'Ebene '+(i+1))}</button>`).join('');massstab();};
+const neuZeichnen=()=>{stadtMalen(LAY,false);const c=cur&&cur.id;rebuild();const p=$('card').classList.contains('on')&&places.find(q=>q.id===c);if(p)show(p);else $('card').classList.remove('on');};
+window.ebeneWahl=i=>{const z=PLAENE.get(LAY.id);z.eb=i;if(measuring){wps=[];mrefresh();}neuZeichnen();};
+$('ebn').onclick=e=>{const b=e.target.closest('button');if(b&&+b.dataset.e!==ebeneVon(LAY)){if(window.ebeneWechsel)ebeneWechsel(+b.dataset.e);else ebeneWahl(+b.dataset.e);}};
+$('ssel').onchange=()=>{const z=PLAENE.get(LAY.id);z.st=+$('ssel').value;if(z.st===(LAY.stufe||0))z.st=null;neuZeichnen();};
+$('ssav').onclick=async()=>{const z=PLAENE.get(LAY.id),l={...LAY,stufe:STF(),ebene:ebeneVon(LAY)},ls=LAYERS.map(q=>q.id===l.id?l:q);if(!await saveJ('api/layers',ls))return;LAYERS=ls;LAY=l;z.st=null;z.eb=null;bc.postMessage({t:'reload',layer:l.id});toast(l.name+': '+[z.plan.ebene,(z.plan.stufen||[])[l.stufe]].filter(Boolean).join(', ')+'. Gilt jetzt auch für die Spieler.');stadtBereit(LAY);};
+// Städte folgen der Weltkarte: befreite Region oder vereinte Menschen ändern auch die Stadtkarte
+async function folgen(){const s=l=>{const p=pins.find(q=>q.id===l.parent.pin);return!p?0:l.folgt==='einig'?((pins.find(q=>q.id==='aldoria')||{}).vereint?1:0):frei(gebiet(p.x,p.y))?1:0;};
+  const ls=LAYERS.map(l=>{if(!l.folgt||!l.parent)return l;const n=s(l);return n===((l.stufe||0)>0?1:0)?l:{...l,stufe:n};});if(ls.some((l,i)=>l!==LAYERS[i])&&await saveJ('api/layers',ls)){LAYERS=ls;PLAENE.forEach(z=>z.st=null);}}
 // Cortesa: Texte für früher, heute und nach der Befreiung
 function zeit(p,alt){
   const f=p.x&&frei(gebiet(p.x,p.y));$('czeit').style.display=p.frueher&&!PV?'flex':'none';$('cheu').classList.toggle('on',!alt);$('cfr').classList.toggle('on',alt);
@@ -502,10 +512,10 @@ $('cheu').onclick=()=>zeit(cur,false);$('cfr').onclick=()=>zeit(cur,true);
 $('cfrei').onclick=async()=>{
   if(cur.pin.id==='aldoria'){const p=cur.pin,an=!p.vereint;if(!confirm(an?'Valdoria und Liones zu einem Königreich vereinen? Die Grenze in der Mitte verschwindet, die Seeinsel wird Hauptstadt, und die Brücken stehen wieder.':'Die Menschen wieder in zwei Reiche trennen?'))return;
     if(an)p.vereint=true;else delete p.vereint;if(!await savePins()){if(an)delete p.vereint;else p.vereint=true;return;}
-    rebuild();const q=places.find(q=>q.id==='aldoria');if(q)show(q);toast(an?'Die Menschen sind wieder ein Volk.':'Zwei Reiche, eine Grenze.');return;}
+    rebuild();folgen();const q=places.find(q=>q.id==='aldoria');if(q)show(q);toast(an?'Die Menschen sind wieder ein Volk.':'Zwei Reiche, eine Grenze.');return;}
   const p=cur.pin,an=!p.frei;if(!confirm(an?'„'+p.name+'“ befreien? Das Land wird grün, und die Texte aller Orte dort ändern sich.':'„'+p.name+'“ wieder verfluchen?'))return;
   if(an)p.frei=true;else delete p.frei;if(!await savePins()){if(an)delete p.frei;else p.frei=true;return;}
-  rebuild();const q=places.find(q=>q.id===p.id);if(q)show(q);
+  rebuild();folgen();const q=places.find(q=>q.id===p.id);if(q)show(q);
   if(p.id==='whitreach'){toast(an?'König Halvard schläft. Der ewige Winter ist vorbei.':'Der ewige Winter ist zurück');return;}
   const n=[...FREI].filter(i=>i.startsWith('co-')&&i!=='co-herzland').length;toast(!an?'Wieder verflucht: '+p.name:p.id==='co-herzland'?'Der Fluch ist gebrochen':n===6?'Alle sechs sind erlöst. Er ist verwundbar.':'Befreit: '+p.name+'. Noch '+(6-n)+(6-n===1?' Region.':' Regionen.'));
 };
@@ -667,7 +677,7 @@ $('fsave').onclick=async()=>{
   const f=$('fi').files[0];
   if(f){try{const r=await fetch('api/upload?name='+encodeURIComponent(f.name),{method:'POST',body:f});
     if(!r.ok)throw 0;pin.image=(await r.json()).path;}catch(e){toast('Bild konnte nicht gespeichert werden');return;}}
-  if(isNew)pins.push(pin);
+  if(isNew){if(LAY.stadt&&ebeneVon(LAY))pin.ebene=ebeneVon(LAY);pins.push(pin);}
   if(!await savePins()){if(isNew)pins.pop();return;}
   fm.close();$('card').classList.remove('on');rebuild();
 };
@@ -730,11 +740,11 @@ function mrefresh(){
   wps.forEach(w=>L.circleMarker(P(w[0],w[1]),{radius:6,color:'#fbf4de',fillColor:'#7d1518',fillOpacity:1,weight:2,interactive:false}).addTo(ml));
   $('mn').innerHTML='';
   if(city()){ // Stadtkarte: Luftlinie im eigenen Maßstab
-    $('mnd').style.display='none';const q=LAY.meilen?LAY.meilen/LAY.w:0,feld=`<small class="mbr">Diese Karte ist <input id="mbr" type="number" min="0.05" step="any" value="${LAY.meilen||''}" style="width:86px;display:inline-block;margin:0 4px;padding:2px 6px"> Meilen breit</small>`;
+    $('mnd').style.display='none';const q=breite()/LAY.w,feld=`<small class="mbr">Diese Karte ist <input id="mbr" type="number" min="0.01" step="any" value="${breite()?+breite().toPrecision(3):''}" style="width:86px;display:inline-block;margin:0 4px;padding:2px 6px"> Meilen breit</small>`;
     if(!q||wps.length<2)$('mr').innerHTML=(q?'Tippe zwei Stellen an.':'Trag einmal ein, wie breit die Karte ist. Danach kannst du messen.')+feld;
     else{const d=luft*q,h=d/((mpferd?parseFloat($('sh').value)||32:parseFloat($('sf').value)||20)/8),z=h<1?Math.max(1,Math.round(h*60))+' Minuten':h<8?h.toFixed(1).replace('.',',')+' Stunden':(h/8).toFixed(1).replace('.',',')+' Tage';
-      $('mr').innerHTML=`<b>${d<10?d.toFixed(d<1?2:1).replace('.',','):n(d)} Meilen</b><span class="mt">${z} ${mpferd?'zu Pferd':'zu Fuß'}</span>${LAY.boot?`<small>Mit dem Kanalboot etwa ${(d/LAY.boot*24<1?1:Math.round(d/LAY.boot*24)).toLocaleString('de')} Stunden</small>`:''}`+feld;}
-    $('mbr').onchange=async()=>{const v=parseFloat($('mbr').value);if(!(v>0))return;const l={...LAY,meilen:v},ls=LAYERS.map(q=>q.id===l.id?l:q);if(await saveJ('api/layers',ls)){LAYERS=ls;LAY=l;mrefresh();massstab();}};return;}
+      $('mr').innerHTML=`<b>${d<.25?n(d*5280)+' Fuß':(d<10?d.toFixed(d<1?2:1).replace('.',','):n(d))+' Meilen'}</b><span class="mt">${d<.25?n(d*5280/5)+' Kästchen':z+(mpferd?' zu Pferd':' zu Fuß')}</span>${LAY.boot?`<small>Mit dem Kanalboot etwa ${(d/LAY.boot*24<1?1:Math.round(d/LAY.boot*24)).toLocaleString('de')} Stunden</small>`:''}`+feld;}
+    $('mbr').onchange=async()=>{const v=parseFloat($('mbr').value);if(!(v>0))return;const zp=PLAENE.get(LAY.id);if(LAY.stadt&&zp&&zp.plan.meilen){zp.plan.meilen=v;if(await saveJ('api/stadt'+LQ(),zp.alle)){mrefresh();massstab();}return;}const l={...LAY,meilen:v},ls=LAYERS.map(q=>q.id===l.id?l:q);if(await saveJ('api/layers',ls)){LAYERS=ls;LAY=l;mrefresh();massstab();}};return;}
   if(wps.length<2){$('mr').innerHTML='Tippe zwei Orte an. Die Strecke folgt dann den Straßen.';$('mnd').style.display='none';return;}
   if(fern){$('mr').innerHTML=`<b>${n(luft*mp)} Meilen</b><small>Luftlinie. Über das Meer führt keine Straße, zwischen den Kontinenten reist man durch Portale.</small>`;$('mnd').style.display='none';return;}
   const R=reise(stk),quer=stk.filter(s=>s.t==='quer').reduce((z,s)=>z+s.p.reduce((u,q,i)=>u+(i?Math.hypot(q[0]-s.p[i-1][0],q[1]-s.p[i-1][1]):0),0),0)*mp;
@@ -745,9 +755,10 @@ function mrefresh(){
   let out='',i=0;while(i<R.N.length){const q=R.N[i];if(q.p){out+=`<li><button type="button" data-i="${i}">Nacht ${i+1}: ${esc(q.p.name)}</button></li>`;i++;}else{let j=i;while(j+1<R.N.length&&!R.N[j+1].p)j++;out+=`<li>Nacht ${i+1}${j>i?' bis '+(j+1):''}: draußen</li>`;i=j+1;}}
   $('mn').innerHTML=out;$('mn').onclick=e=>{const b=e.target.closest('button');if(b){const q=R.N[b.dataset.i];map.setView(P(q.x,q.y),Math.max(map.getZoom(),5));}};
 }
+const breite=()=>{const z=LAY.stadt&&PLAENE.get(LAY.id);return z&&z.plan&&z.plan.meilen||LAY.meilen||0;}; // wie viele Meilen die Karte breit ist
 function massstab(){ // Balken unten in der Mitte
-  const e=$('mst'),mp=city()?(LAY.meilen?LAY.meilen/LAY.w:0):parseFloat($('ms').value)||0;e.style.display=mp?'':'none';if(!mp)return;
-  const px=mp*2**(NZ-map.getZoom()),z=px*(innerWidth<700?90:150),p=10**Math.floor(Math.log10(z)),v=[5,2,1].map(q=>q*p).find(q=>q<=z);e.lastElementChild.style.width=Math.round(v/px)+'px';e.firstElementChild.textContent=v.toLocaleString('de')+(v===1?' Meile':' Meilen');}
+  const e=$('mst'),mp=city()?breite()/LAY.w:parseFloat($('ms').value)||0;e.style.display=mp?'':'none';if(!mp)return;
+  const m0=mp*2**(NZ-map.getZoom()),fu=m0*150<.25,px=fu?m0*5280:m0,z=px*(innerWidth<700?90:150),p=10**Math.floor(Math.log10(z)),v=[5,2,1].map(q=>q*p).find(q=>q<=z);e.lastElementChild.style.width=Math.round(v/px)+'px';e.firstElementChild.textContent=v.toLocaleString('de')+(fu?' Fuß':v===1?' Meile':' Meilen');}
 map.on('zoom zoomend',massstab);map.on('moveend zoomend',()=>stadtDetail());
 function endMeasure(){measuring=false;document.body.classList.remove('messen');wps=[];mrefresh();$('mp').style.display='none';document.body.classList.remove('placing');$('bm').textContent='Messen';}
 $('bm').onclick=()=>{if(measuring){endMeasure();return;}stopMode();measuring=true;document.body.classList.add('messen');$('tools').classList.remove('open');$('card').classList.remove('on');$('mp').style.display='block';document.body.classList.add('placing');$('bm').textContent='Messen beenden';mrefresh();};
