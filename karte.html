@@ -575,7 +575,7 @@ $('fsubadd').onclick=()=>subRow();
 const readSubs=()=>[...$('fsub').children].map(r=>({name:r.querySelector('.sn').value,summary:r.querySelector('.ss').value,note:r.querySelector('.sa').value,image:r.dataset.img}));
 function readForm(){return{mo:$('fmo').value,se:$('fse').checked,pt:$('fpt').value,name:$('fn').value,tier:$('ft').value,kind:$('fk').value,summary:$('fs').value,note:$('fa').value};}
 function openForm(){
-  const p=ed.pin||{},again=!!ed.vals,v=ed.vals||{mo:p.map?'1':'',se:!!p.seen,pt:p.ptext||'',name:p.name||'',tier:p.tier||'place',kind:p.kind||'',summary:p.summary||'',note:p.note||''};
+  const p=ed.pin||{},again=!!ed.vals,v=ed.vals||{mo:p.map?(cityOf(p)?.stadt?'2':'1'):'',se:!!p.seen,pt:p.ptext||'',name:p.name||'',tier:p.tier||'place',kind:p.kind||'',summary:p.summary||'',note:p.note||''};
   ed.vals=null;
   $('fsub').innerHTML='';(ed.subs||p.sub||[]).forEach(subRow);ed.subs=null;
   $('fh').textContent=ed.pin?'Pin bearbeiten':'Neuer Pin';
